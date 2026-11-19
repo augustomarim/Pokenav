@@ -1,0 +1,736 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["pokenav"]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String?
+  passwordHash String?
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  teams        Team[]
+
+  @@schema("pokenav")
+}
+
+model Session {
+  refreshTokens RefreshToken[]
+  revokedAt     DateTime?
+  id            String         @id @default(cuid())
+  tokenHash     String?        @unique
+  expiresAt     DateTime
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@schema("pokenav")
+}
+
+model Team {
+  id        String       @id @default(cuid())
+  name      String
+  ownerId   String
+  versionId Int
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  owner     User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  version   GameVersion  @relation(fields: [versionId], references: [id])
+  members   TeamMember[]
+
+  @@index([ownerId])
+  @@schema("pokenav")
+}
+
+model TeamMember {
+  gender    PokemonGender?
+  shiny     Boolean          @default(false)
+  stats     TeamMemberStat[]
+  id        String           @id @default(cuid())
+  teamId    String
+  slot      Int
+  pokemonId Int
+  nickname  String?
+  level     Int?
+  abilityId Int?
+  itemId    Int?
+  natureId  Int?
+  team      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  pokemon   Pokemon          @relation(fields: [pokemonId], references: [id])
+  ability   Ability?         @relation(fields: [abilityId], references: [id])
+  item      Item?            @relation(fields: [itemId], references: [id])
+  nature    Nature?          @relation(fields: [natureId], references: [id])
+  moves     TeamMove[]
+
+  @@unique([teamId, slot])
+  @@schema("pokenav")
+}
+
+model TeamMove {
+  memberId String
+  slot     Int
+  moveId   Int
+  member   TeamMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  move     Move       @relation(fields: [moveId], references: [id])
+
+  @@id([memberId, slot])
+  @@unique([memberId, moveId])
+  @@schema("pokenav")
+}
+
+model Generation {
+  statHistory    PokemonStatHistory[]
+  typeHistory    PokemonTypeHistory[]
+  abilityHistory PokemonAbilityHistory[]
+  id             Int                     @id
+  identifier     String                  @unique
+  groups         VersionGroup[]
+  species        Species[]
+  moves          Move[]
+
+  @@schema("pokenav")
+}
+
+model Region {
+  locations  Location[]
+  maps       MapAsset[]
+  id         Int            @id
+  identifier String         @unique
+  pokedexes  Pokedex[]
+  groups     VersionGroup[]
+
+  @@schema("pokenav")
+}
+
+model VersionGroup {
+  itemDescriptions    ItemDescription[]
+  moveDescriptions    MoveDescription[]
+  abilityDescriptions AbilityDescription[]
+  id                  Int                  @id
+  identifier          String               @unique
+  generationId        Int
+  generation          Generation           @relation(fields: [generationId], references: [id])
+  regions             Region[]
+  versions            GameVersion[]
+  pokedexes           Pokedex[]
+  learnsets           Learnset[]
+  forms               PokemonForm[]
+  machines            Machine[]
+
+  @@schema("pokenav")
+}
+
+model GameVersion {
+  locations      VersionLocation[]
+  maps           MapAsset[]
+  encounters     WildEncounter[]
+  trainerBattles TrainerBattle[]
+  id             Int               @id
+  identifier     String            @unique
+  groupId        Int
+  group          VersionGroup      @relation(fields: [groupId], references: [id])
+  entries        SpeciesEntry[]
+  teams          Team[]
+
+  @@index([groupId])
+  @@schema("pokenav")
+}
+
+model Species {
+  genderRate   Int?
+  id           Int            @id
+  identifier   String         @unique
+  generationId Int
+  parentId     Int?
+  captureRate  Int
+  isLegendary  Boolean
+  isMythical   Boolean
+  generation   Generation     @relation(fields: [generationId], references: [id])
+  parent       Species?       @relation("Evolution", fields: [parentId], references: [id])
+  evolutions   Species[]      @relation("Evolution")
+  pokemon      Pokemon[]
+  dexEntries   DexEntry[]
+  entries      SpeciesEntry[]
+
+  @@schema("pokenav")
+}
+
+model SpeciesEntry {
+  speciesId Int
+  versionId Int
+  language  String
+  text      String
+  species   Species     @relation(fields: [speciesId], references: [id])
+  version   GameVersion @relation(fields: [versionId], references: [id])
+
+  @@id([speciesId, versionId, language])
+  @@schema("pokenav")
+}
+
+model Pokedex {
+  id         Int            @id
+  identifier String         @unique
+  regionId   Int?
+  region     Region?        @relation(fields: [regionId], references: [id])
+  groups     VersionGroup[]
+  entries    DexEntry[]
+
+  @@schema("pokenav")
+}
+
+model DexEntry {
+  speciesId Int
+  pokedexId Int
+  number    Int
+  species   Species @relation(fields: [speciesId], references: [id])
+  pokedex   Pokedex @relation(fields: [pokedexId], references: [id])
+
+  @@id([speciesId, pokedexId])
+  @@unique([pokedexId, number])
+  @@schema("pokenav")
+}
+
+model Pokemon {
+  encounters     WildEncounter[]
+  trainerParty   TrainerPartyMember[]
+  statHistory    PokemonStatHistory[]
+  typeHistory    PokemonTypeHistory[]
+  abilityHistory PokemonAbilityHistory[]
+  id             Int                     @id
+  identifier     String                  @unique
+  speciesId      Int
+  height         Int
+  weight         Int
+  isDefault      Boolean
+  species        Species                 @relation(fields: [speciesId], references: [id])
+  forms          PokemonForm[]
+  types          PokemonType[]
+  stats          PokemonStat[]
+  abilities      PokemonAbility[]
+  learnsets      Learnset[]
+  teamMembers    TeamMember[]
+
+  @@index([speciesId])
+  @@schema("pokenav")
+}
+
+model PokemonForm {
+  id             Int           @id
+  identifier     String        @unique
+  pokemonId      Int
+  introducedInId Int?
+  isDefault      Boolean
+  isBattleOnly   Boolean
+  isMega         Boolean
+  pokemon        Pokemon       @relation(fields: [pokemonId], references: [id])
+  introducedIn   VersionGroup? @relation(fields: [introducedInId], references: [id])
+
+  @@schema("pokenav")
+}
+
+model Type {
+  history    PokemonTypeHistory[]
+  id         Int                  @id
+  identifier String               @unique
+  pokemon    PokemonType[]
+  moves      Move[]
+  attacker   TypeMatchup[]        @relation("Attacker")
+  defender   TypeMatchup[]        @relation("Defender")
+
+  @@schema("pokenav")
+}
+
+model TypeMatchup {
+  attackerId   Int
+  defenderId   Int
+  damageFactor Int
+  attacker     Type @relation("Attacker", fields: [attackerId], references: [id])
+  defender     Type @relation("Defender", fields: [defenderId], references: [id])
+
+  @@id([attackerId, defenderId])
+  @@schema("pokenav")
+}
+
+model PokemonType {
+  pokemonId Int
+  slot      Int
+  typeId    Int
+  pokemon   Pokemon @relation(fields: [pokemonId], references: [id])
+  type      Type    @relation(fields: [typeId], references: [id])
+
+  @@id([pokemonId, slot])
+  @@schema("pokenav")
+}
+
+model Stat {
+  teamValues TeamMemberStat[]
+  history    PokemonStatHistory[]
+  id         Int                  @id
+  identifier String               @unique
+  pokemon    PokemonStat[]
+
+  @@schema("pokenav")
+}
+
+model PokemonStat {
+  pokemonId Int
+  statId    Int
+  baseStat  Int
+  effort    Int
+  pokemon   Pokemon @relation(fields: [pokemonId], references: [id])
+  stat      Stat    @relation(fields: [statId], references: [id])
+
+  @@id([pokemonId, statId])
+  @@schema("pokenav")
+}
+
+model Ability {
+  descriptions AbilityDescription[]
+  trainerParty TrainerPartyMember[]
+  history      PokemonAbilityHistory[]
+  id           Int                     @id
+  identifier   String                  @unique
+  pokemon      PokemonAbility[]
+  teamMembers  TeamMember[]
+
+  @@schema("pokenav")
+}
+
+model PokemonAbility {
+  pokemonId Int
+  slot      Int
+  abilityId Int
+  isHidden  Boolean
+  pokemon   Pokemon @relation(fields: [pokemonId], references: [id])
+  ability   Ability @relation(fields: [abilityId], references: [id])
+
+  @@id([pokemonId, slot])
+  @@schema("pokenav")
+}
+
+model Move {
+  descriptions MoveDescription[]
+  trainerMoves TrainerPartyMove[]
+  id           Int                @id
+  identifier   String             @unique
+  generationId Int
+  typeId       Int
+  power        Int?
+  accuracy     Int?
+  pp           Int?
+  priority     Int
+  generation   Generation         @relation(fields: [generationId], references: [id])
+  type         Type               @relation(fields: [typeId], references: [id])
+  learnsets    Learnset[]
+  teamMoves    TeamMove[]
+  machines     Machine[]
+
+  @@schema("pokenav")
+}
+
+model LearnMethod {
+  id         Int        @id
+  identifier String     @unique
+  learnsets  Learnset[]
+
+  @@schema("pokenav")
+}
+
+model Learnset {
+  id               Int          @id @default(autoincrement())
+  pokemonId        Int
+  versionGroupId   Int
+  moveId           Int
+  methodId         Int
+  level            Int
+  order            Int?
+  enhancementLevel Int?
+  pokemon          Pokemon      @relation(fields: [pokemonId], references: [id])
+  versionGroup     VersionGroup @relation(fields: [versionGroupId], references: [id])
+  move             Move         @relation(fields: [moveId], references: [id])
+  method           LearnMethod  @relation(fields: [methodId], references: [id])
+
+  @@index([pokemonId, versionGroupId])
+  @@index([moveId, versionGroupId])
+  @@schema("pokenav")
+}
+
+model Item {
+  categoryId   Int?
+  category     ItemCategory?        @relation(fields: [categoryId], references: [id])
+  descriptions ItemDescription[]
+  trainerParty TrainerPartyMember[]
+  id           Int                  @id
+  identifier   String               @unique
+  cost         Int
+  berry        Berry?
+  machines     Machine[]
+  teamMembers  TeamMember[]
+
+  @@index([categoryId])
+  @@schema("pokenav")
+}
+
+model Machine {
+  number         Int
+  versionGroupId Int
+  moveId         Int
+  itemId         Int
+  versionGroup   VersionGroup @relation(fields: [versionGroupId], references: [id])
+  move           Move         @relation(fields: [moveId], references: [id])
+  item           Item         @relation(fields: [itemId], references: [id])
+
+  @@id([versionGroupId, number])
+  @@schema("pokenav")
+}
+
+model Berry {
+  id               Int           @id
+  itemId           Int           @unique
+  growthTime       Int?
+  maxHarvest       Int?
+  size             Int?
+  smoothness       Int?
+  soilDryness      Int?
+  naturalGiftPower Int?
+  item             Item          @relation(fields: [itemId], references: [id])
+  flavors          BerryFlavor[]
+
+  @@schema("pokenav")
+}
+
+model Flavor {
+  id         Int           @id
+  identifier String        @unique
+  berries    BerryFlavor[]
+
+  @@schema("pokenav")
+}
+
+model BerryFlavor {
+  berryId  Int
+  flavorId Int
+  potency  Int
+  berry    Berry  @relation(fields: [berryId], references: [id])
+  flavor   Flavor @relation(fields: [flavorId], references: [id])
+
+  @@id([berryId, flavorId])
+  @@schema("pokenav")
+}
+
+model Nature {
+  trainerParty TrainerPartyMember[]
+  id           Int                  @id
+  identifier   String               @unique
+  teamMembers  TeamMember[]
+
+  @@schema("pokenav")
+}
+
+enum PokemonGender {
+  MALE
+  FEMALE
+  GENDERLESS
+
+  @@schema("pokenav")
+}
+
+model TeamMemberStat {
+  memberId String
+  statId   Int
+  iv       Int?
+  ev       Int?
+  member   TeamMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  stat     Stat       @relation(fields: [statId], references: [id])
+
+  @@id([memberId, statId])
+  @@schema("pokenav")
+}
+
+model PokemonStatHistory {
+  pokemonId           Int
+  throughGenerationId Int
+  statId              Int
+  baseStat            Int
+  effort              Int
+  pokemon             Pokemon    @relation(fields: [pokemonId], references: [id])
+  throughGeneration   Generation @relation(fields: [throughGenerationId], references: [id])
+  stat                Stat       @relation(fields: [statId], references: [id])
+
+  @@id([pokemonId, throughGenerationId, statId])
+  @@schema("pokenav")
+}
+
+model PokemonTypeHistory {
+  pokemonId           Int
+  throughGenerationId Int
+  typeId              Int
+  slot                Int
+  pokemon             Pokemon    @relation(fields: [pokemonId], references: [id])
+  throughGeneration   Generation @relation(fields: [throughGenerationId], references: [id])
+  type                Type       @relation(fields: [typeId], references: [id])
+
+  @@id([pokemonId, throughGenerationId, slot])
+  @@schema("pokenav")
+}
+
+model PokemonAbilityHistory {
+  pokemonId           Int
+  throughGenerationId Int
+  abilityId           Int?
+  slot                Int
+  isHidden            Boolean
+  pokemon             Pokemon    @relation(fields: [pokemonId], references: [id])
+  throughGeneration   Generation @relation(fields: [throughGenerationId], references: [id])
+  ability             Ability?   @relation(fields: [abilityId], references: [id])
+
+  @@id([pokemonId, throughGenerationId, slot])
+  @@schema("pokenav")
+}
+
+enum TrainerRole {
+  ROUTE
+  GYM_LEADER
+  ELITE_FOUR
+  CHAMPION
+  RIVAL
+  OTHER
+
+  @@schema("pokenav")
+}
+
+model Trainer {
+  id           String          @id @default(cuid())
+  name         String?
+  trainerClass String?
+  battles      TrainerBattle[]
+
+  @@index([name])
+  @@schema("pokenav")
+}
+
+model TrainerBattle {
+  locationId      Int?
+  versionLocation VersionLocation?     @relation(fields: [versionId, locationId], references: [versionId, locationId])
+  id              String               @id @default(cuid())
+  trainerId       String
+  versionId       Int
+  role            TrainerRole
+  location        String?
+  stage           String?
+  battleFormat    String?
+  prizeMoney      Int?
+  source          String
+  sourceKey       String
+  trainer         Trainer              @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  version         GameVersion          @relation(fields: [versionId], references: [id])
+  party           TrainerPartyMember[]
+
+  @@unique([versionId, source, sourceKey])
+  @@index([trainerId, versionId])
+  @@index([versionId, role, location])
+  @@schema("pokenav")
+}
+
+model TrainerPartyMember {
+  id        String             @id @default(cuid())
+  battleId  String
+  slot      Int
+  pokemonId Int
+  level     Int?
+  gender    PokemonGender?
+  shiny     Boolean?
+  abilityId Int?
+  itemId    Int?
+  natureId  Int?
+  battle    TrainerBattle      @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  pokemon   Pokemon            @relation(fields: [pokemonId], references: [id])
+  ability   Ability?           @relation(fields: [abilityId], references: [id])
+  item      Item?              @relation(fields: [itemId], references: [id])
+  nature    Nature?            @relation(fields: [natureId], references: [id])
+  moves     TrainerPartyMove[]
+
+  @@unique([battleId, slot])
+  @@index([pokemonId])
+  @@schema("pokenav")
+}
+
+model TrainerPartyMove {
+  memberId String
+  slot     Int
+  moveId   Int
+  member   TrainerPartyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  move     Move               @relation(fields: [moveId], references: [id])
+
+  @@id([memberId, slot])
+  @@schema("pokenav")
+}
+
+enum LocationKind {
+  ROUTE
+  CITY
+  TOWN
+  CAVE
+  DUNGEON
+  OTHER
+
+  @@schema("pokenav")
+}
+
+model RefreshToken {
+  id         String        @id @default(cuid())
+  sessionId  String
+  tokenHash  String        @unique
+  createdAt  DateTime      @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+  revokedAt  DateTime?
+  previousId String?
+  session    Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  previous   RefreshToken? @relation("RefreshRotation", fields: [sessionId, previousId], references: [sessionId, id], onDelete: NoAction, onUpdate: NoAction)
+  next       RefreshToken? @relation("RefreshRotation")
+
+  @@unique([sessionId, id])
+  @@unique([sessionId, previousId])
+  @@schema("pokenav")
+}
+
+model Location {
+  id         Int               @id
+  identifier String            @unique
+  regionId   Int?
+  kind       LocationKind?
+  region     Region?           @relation(fields: [regionId], references: [id])
+  areas      LocationArea[]
+  versions   VersionLocation[]
+
+  @@index([regionId, kind])
+  @@schema("pokenav")
+}
+
+model LocationArea {
+  id         Int             @id
+  locationId Int
+  identifier String
+  location   Location        @relation(fields: [locationId], references: [id])
+  encounters WildEncounter[]
+
+  @@index([locationId])
+  @@schema("pokenav")
+}
+
+model VersionLocation {
+  versionId      Int
+  locationId     Int
+  displayName    String?
+  summary        String?
+  version        GameVersion     @relation(fields: [versionId], references: [id])
+  location       Location        @relation(fields: [locationId], references: [id])
+  outgoing       MapConnection[] @relation("MapOrigin")
+  incoming       MapConnection[] @relation("MapDestination")
+  maps           MapAsset[]
+  trainerBattles TrainerBattle[]
+
+  @@id([versionId, locationId])
+  @@index([locationId])
+  @@schema("pokenav")
+}
+
+model MapConnection {
+  versionId      Int
+  fromLocationId Int
+  toLocationId   Int
+  requirement    String?
+  source         String?
+  from           VersionLocation @relation("MapOrigin", fields: [versionId, fromLocationId], references: [versionId, locationId])
+  to             VersionLocation @relation("MapDestination", fields: [versionId, toLocationId], references: [versionId, locationId])
+
+  @@id([versionId, fromLocationId, toLocationId])
+  @@schema("pokenav")
+}
+
+model MapAsset {
+  id         String           @id @default(cuid())
+  versionId  Int
+  regionId   Int?
+  locationId Int?
+  label      String
+  uri        String
+  sourceUrl  String?
+  version    GameVersion      @relation(fields: [versionId], references: [id])
+  region     Region?          @relation(fields: [regionId], references: [id])
+  location   VersionLocation? @relation(fields: [versionId, locationId], references: [versionId, locationId])
+
+  @@index([versionId, regionId])
+  @@index([versionId, locationId])
+  @@schema("pokenav")
+}
+
+model WildEncounter {
+  id         Int          @id
+  versionId  Int
+  areaId     Int
+  pokemonId  Int
+  method     String
+  minLevel   Int
+  maxLevel   Int
+  rarity     Int?
+  conditions String[]
+  version    GameVersion  @relation(fields: [versionId], references: [id])
+  area       LocationArea @relation(fields: [areaId], references: [id])
+  pokemon    Pokemon      @relation(fields: [pokemonId], references: [id])
+
+  @@index([versionId, areaId])
+  @@index([pokemonId, versionId])
+  @@schema("pokenav")
+}
+
+model ItemCategory {
+  id         Int    @id
+  identifier String @unique
+  items      Item[]
+
+  @@schema("pokenav")
+}
+
+model ItemDescription {
+  itemId         Int
+  versionGroupId Int
+  language       String
+  text           String
+  item           Item         @relation(fields: [itemId], references: [id])
+  versionGroup   VersionGroup @relation(fields: [versionGroupId], references: [id])
+
+  @@id([itemId, versionGroupId, language])
+  @@schema("pokenav")
+}
+
+model MoveDescription {
+  moveId         Int
+  versionGroupId Int
+  language       String
+  text           String
+  move           Move         @relation(fields: [moveId], references: [id])
+  versionGroup   VersionGroup @relation(fields: [versionGroupId], references: [id])
+
+  @@id([moveId, versionGroupId, language])
+  @@schema("pokenav")
+}
+
+model AbilityDescription {
+  abilityId      Int
+  versionGroupId Int
+  language       String
+  text           String
+  ability        Ability      @relation(fields: [abilityId], references: [id])
+  versionGroup   VersionGroup @relation(fields: [versionGroupId], references: [id])
+
+  @@id([abilityId, versionGroupId, language])
+  @@schema("pokenav")
+}

@@ -1,0 +1,7 @@
+ALTER TABLE "pokenav"."Berry"
+  ALTER COLUMN "growthTime" DROP NOT NULL,
+  ALTER COLUMN "maxHarvest" DROP NOT NULL,
+  ALTER COLUMN "size" DROP NOT NULL,
+  ALTER COLUMN "smoothness" DROP NOT NULL,
+  ALTER COLUMN "soilDryness" DROP NOT NULL,
+  ALTER COLUMN "naturalGiftPower" DROP NOT NULL;
