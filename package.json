@@ -1,35 +1,10 @@
 {
-  "name": "pokenav",
+  "name": "pokenav-workspace",
   "private": true,
   "scripts": {
-    "db:validate": "prisma validate",
-    "db:generate": "prisma generate",
-    "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
-    "check": "tsc --noEmit",
-    "db:deploy": "prisma migrate deploy",
-    "db:import": "tsx scripts/import-catalog.ts",
-    "db:import-geography": "tsx scripts/import-geography.ts",
-    "db:import-trainers": "tsx scripts/import-trainers.ts",
-    "db:import-maps": "tsx scripts/import-maps.ts",
-    "db:import-descriptions": "tsx scripts/import-descriptions.ts"
-  },
-  "dependencies": {
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
-    "csv-parse": "^7.0.3",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "express-rate-limit": "^8.7.5",
-    "jose": "^6.2.18",
-    "pg": "^8.23.1"
+    "dev": "concurrently --names backend,frontend --kill-others-on-fail \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\""
   },
   "devDependencies": {
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.6",
-    "@types/pg": "^8.23.1",
-    "prisma": "7.10.1",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "concurrently": "^10.0.7"
   }
 }

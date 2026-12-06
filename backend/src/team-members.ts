@@ -1,12 +1,24 @@
+import { gameFamily } from "./game-expansions";
 import { Router } from "express";
 import { activeSession, HttpError } from "./auth";
 import { prisma } from "./db";
 
 export const teamMembers = Router();
+/** Pokéballs a member can be shown in, with the generation each first appears. */
+const BALLS: Record<string, { from: number; absentIn?: number[] }> = {
+  "poke-ball": { from: 1 }, "great-ball": { from: 1 }, "ultra-ball": { from: 1 }, "master-ball": { from: 1 }, "safari-ball": { from: 1 },
+  "fast-ball": { from: 2, absentIn: [3, 5] }, "level-ball": { from: 2, absentIn: [3, 5] }, "lure-ball": { from: 2, absentIn: [3, 5] },
+  "heavy-ball": { from: 2, absentIn: [3, 5] }, "love-ball": { from: 2, absentIn: [3, 5] }, "friend-ball": { from: 2, absentIn: [3, 5] },
+  "moon-ball": { from: 2, absentIn: [3, 5] }, "net-ball": { from: 3 }, "dive-ball": { from: 3 }, "nest-ball": { from: 3 },
+  "repeat-ball": { from: 3 }, "timer-ball": { from: 3 }, "luxury-ball": { from: 3 }, "premier-ball": { from: 3 },
+  "dusk-ball": { from: 4 }, "heal-ball": { from: 4 }, "quick-ball": { from: 4 }, "cherish-ball": { from: 4 },
+  "dream-ball": { from: 5 }, "beast-ball": { from: 7 },
+};
 const detail = {
   members: {
     orderBy: { slot: "asc" as const },
-    include: { pokemon: true, stats: true, moves: { orderBy: { slot: "asc" as const } } },
+    include: { pokemon: { include: { species: true } }, stats: true, item: true, ability: true, nature: true,
+      moves: { orderBy: { slot: "asc" as const }, include: { move: { include: { type: true } } } } },
   },
 };
 
@@ -39,7 +51,7 @@ teamMembers.get("/:teamId", async (req, res) => {
 teamMembers.put("/:teamId/members/:slot", async (req, res) => {
   const { userId } = await activeSession(req);
   const slot = integer(Number(req.params.slot), 1, 6, "slot");
-  const { pokemonId: rawId, nickname, level, gender, shiny, abilityId, itemId, natureId,
+  const { pokemonId: rawId, nickname, level, gender, shiny, ball, abilityId, itemId, natureId,
     moveIds = [], stats = [] } = record(req.body);
   if (nickname != null && (typeof nickname !== "string" || nickname.length > 40)) {
     throw new HttpError(400, "Apelido inválido.");
@@ -47,6 +59,7 @@ teamMembers.put("/:teamId/members/:slot", async (req, res) => {
   if (gender != null && gender !== "MALE" && gender !== "FEMALE" && gender !== "GENDERLESS") {
     throw new HttpError(400, "Sexo inválido.");
   }
+  if (ball != null && typeof ball !== "string") throw new HttpError(400, "Pokébola inválida.");
   if (shiny != null && typeof shiny !== "boolean") throw new HttpError(400, "Valor shiny inválido.");
   if (!Array.isArray(moveIds) || moveIds.length > 4 || new Set(moveIds).size !== moveIds.length) {
     throw new HttpError(400, "Escolha até quatro golpes diferentes.");
@@ -68,6 +81,7 @@ teamMembers.put("/:teamId/members/:slot", async (req, res) => {
     nickname: nickname?.trim() || null,
     gender: gender ?? null,
     shiny: shiny ?? false,
+    ball: typeof ball === "string" ? ball : null,
     abilityId: optionalId(abilityId, "habilidade"),
     itemId: optionalId(itemId, "item"),
     natureId: optionalId(natureId, "natureza"),
@@ -115,6 +129,12 @@ teamMembers.put("/:teamId/members/:slot", async (req, res) => {
         throw new HttpError(422, "Habilidade incompatível com o Pokémon nessa geração.");
       }
     }
+    if (data.ball !== null) {
+      const rule = Object.hasOwn(BALLS, data.ball) ? BALLS[data.ball] : undefined;
+      if (!rule || rule.from > generation || rule.absentIn?.includes(generation)) {
+        throw new HttpError(422, "Pokébola incompatível com o jogo.");
+      }
+    }
     if (data.natureId !== null && (generation < 3 ||
         !await db.nature.findUnique({ where: { id: data.natureId } }))) {
       throw new HttpError(422, "Natureza incompatível com o jogo.");
@@ -125,7 +145,7 @@ teamMembers.put("/:teamId/members/:slot", async (req, res) => {
     }
     if (moves.length) {
       const available = await db.learnset.findMany({
-        where: { pokemonId: pokemon.id, versionGroupId: team.version.groupId,
+        where: { pokemonId: pokemon.id, versionGroup: { identifier: { in: gameFamily(team.version.group.identifier) } },
           moveId: { in: moves.map((move) => move.moveId) } },
         distinct: ["moveId"], select: { moveId: true },
       });

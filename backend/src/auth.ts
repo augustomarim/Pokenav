@@ -14,7 +14,7 @@ if (!jwtSecret || Buffer.byteLength(jwtSecret) < 32) {
 const secret = Buffer.from(jwtSecret);
 const deriveKey = promisify(scrypt);
 const sessionDuration = 30 * 24 * 60 * 60 * 1000;
-const userFields = { id: true, email: true, name: true } as const;
+const userFields = { id: true, email: true, name: true, avatar: true, theme: true, game: true, createdAt: true } as const;
 
 export const auth = Router();
 
@@ -137,7 +137,7 @@ auth.post("/login", attempts, async (req, res) => {
   const valid = await validPassword(password, user?.passwordHash ?? await dummyHash);
   if (!user?.passwordHash || !valid) throw new HttpError(401, "E-mail ou senha inválidos.");
   res.json({
-    user: { id: user.id, email: user.email, name: user.name },
+    user: { id: user.id, email: user.email, name: user.name, avatar: user.avatar, theme: user.theme, game: user.game, createdAt: user.createdAt },
     ...await createSession(prisma, user.id),
   });
 });
@@ -187,6 +187,64 @@ auth.post("/refresh", async (req, res) => {
 
 auth.get("/me", async (req, res) => {
   res.json((await activeSession(req)).user);
+});
+
+auth.patch("/me", async (req, res) => {
+  const session = await activeSession(req);
+  const { name, avatar, theme, game } = (req.body ?? {}) as Record<string, unknown>;
+  const data: { name?: string | null; avatar?: number | null; theme?: string | null; game?: string | null } = {};
+  if (name !== undefined) {
+    if (name !== null && (typeof name !== "string" || name.trim().length > 40)) throw new HttpError(400, "Nome inválido.");
+    data.name = typeof name === "string" && name.trim() ? name.trim() : null;
+  }
+  if (avatar !== undefined) {
+    if (avatar !== null && (typeof avatar !== "number" || !Number.isInteger(avatar) ||
+        !await prisma.pokemon.findUnique({ where: { id: avatar }, select: { id: true } }))) throw new HttpError(400, "Avatar inválido.");
+    data.avatar = avatar;
+  }
+  if (theme !== undefined) {
+    if (theme !== null && theme !== "light" && theme !== "dark") throw new HttpError(400, "Tema inválido.");
+    data.theme = theme;
+  }
+  if (game !== undefined) {
+    if (game !== null && (typeof game !== "string" ||
+        !await prisma.gameVersion.findUnique({ where: { identifier: game }, select: { id: true } }))) throw new HttpError(400, "Jogo inválido.");
+    data.game = game;
+  }
+  res.json(await prisma.user.update({ where: { id: session.userId }, data, select: userFields }));
+});
+
+auth.get("/me/stats", async (req, res) => {
+  const session = await activeSession(req);
+  const [teams, members] = await Promise.all([
+    prisma.team.count({ where: { ownerId: session.userId } }),
+    prisma.teamMember.count({ where: { team: { ownerId: session.userId } } }),
+  ]);
+  res.json({ teams, members });
+});
+
+auth.post("/password", attempts, async (req, res) => {
+  const session = await activeSession(req);
+  const { current, next } = (req.body ?? {}) as Record<string, unknown>;
+  if (typeof current !== "string" || typeof next !== "string" || next.length < 12 || next.length > 128) {
+    throw new HttpError(400, "A nova senha precisa ter de 12 a 128 caracteres.");
+  }
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: session.userId }, select: { passwordHash: true } });
+  if (!user.passwordHash || !await validPassword(current, user.passwordHash)) throw new HttpError(401, "Senha atual incorreta.");
+  // A new password signs out every other device; this one stays.
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: session.userId }, data: { passwordHash: await passwordHash(next) } }),
+    prisma.session.updateMany({ where: { userId: session.userId, id: { not: session.id }, revokedAt: null }, data: { revokedAt: new Date() } }),
+  ]);
+  res.sendStatus(204);
+});
+
+auth.post("/logout-others", async (req, res) => {
+  const session = await activeSession(req);
+  const { count } = await prisma.session.updateMany({
+    where: { userId: session.userId, id: { not: session.id }, revokedAt: null }, data: { revokedAt: new Date() },
+  });
+  res.json({ revoked: count });
 });
 
 auth.post("/logout", async (req, res) => {

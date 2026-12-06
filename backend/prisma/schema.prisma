@@ -13,6 +13,9 @@ model User {
   email        String    @unique
   name         String?
   passwordHash String?
+  avatar       Int?
+  theme        String?
+  game         String?
   createdAt    DateTime  @default(now())
   sessions     Session[]
   teams        Team[]
@@ -34,6 +37,7 @@ model Session {
 }
 
 model Team {
+  formatId  String?
   id        String       @id @default(cuid())
   name      String
   ownerId   String
@@ -51,6 +55,7 @@ model Team {
 model TeamMember {
   gender    PokemonGender?
   shiny     Boolean          @default(false)
+  ball      String?
   stats     TeamMemberStat[]
   id        String           @id @default(cuid())
   teamId    String
@@ -656,6 +661,7 @@ model MapConnection {
 }
 
 model MapAsset {
+  markers    Json?
   id         String           @id @default(cuid())
   versionId  Int
   regionId   Int?
