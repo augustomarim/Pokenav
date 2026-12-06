@@ -31,14 +31,21 @@ export const mutation = (method: string, data?: unknown): RequestInit => ({
   method, body: data === undefined ? undefined : JSON.stringify(data),
 });
 
+// The login is remembered across visits (localStorage) until logout or until the 30-day session ends.
+export const SESSION_KEY = "pokenav-session";
+
 export function storedSession(): Session | null {
-  try { return JSON.parse(sessionStorage.getItem("pokenav-session") ?? "null"); }
-  catch { return null; }
+  try {
+    // Sessions from before "remember me" lived in sessionStorage: move them over once.
+    const legacy = sessionStorage.getItem(SESSION_KEY);
+    if (legacy) { localStorage.setItem(SESSION_KEY, legacy); sessionStorage.removeItem(SESSION_KEY); }
+    return JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
+  } catch { return null; }
 }
 
 export function persistSession(session: Session | null) {
-  if (session) sessionStorage.setItem("pokenav-session", JSON.stringify(session));
-  else sessionStorage.removeItem("pokenav-session");
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else localStorage.removeItem(SESSION_KEY);
 }
 
 export function useResource<T>(path: string | null, request: AuthRequest = api, revision = 0) {

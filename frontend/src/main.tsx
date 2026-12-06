@@ -1,8 +1,8 @@
 import { Home } from "./home";
-import { useCallback, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { installImageFallback } from "./sprites";
-import { api, ApiError, mutation, persistSession, storedSession, type Session, type User } from "./api";
+import { api, ApiError, mutation, persistSession, SESSION_KEY, storedSession, type Session, type User } from "./api";
 import { Montador } from "./montador";
 import { PokedexPage } from "./pokedex";
 import { FichaPage } from "./ficha";
@@ -77,6 +77,18 @@ function App() {
     setSession(value);
   }, []);
 
+  // Login, logout and token refreshes in another tab reach this one through the storage event.
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key !== SESSION_KEY && event.key !== null) return;
+      const next = storedSession();
+      liveSession.current = next;
+      setSession(next);
+    }
+    addEventListener("storage", sync);
+    return () => removeEventListener("storage", sync);
+  }, []);
+
   const request = useCallback(async <T,>(path: string, options: RequestInit = {}) => {
     const previous = liveSession.current;
     if (!previous) throw new Error("Entre para continuar.");
@@ -89,10 +101,19 @@ function App() {
       }
 
       if (!pendingRefresh.current) {
-        const refresh = api<Pick<Session, "accessToken" | "refreshToken">>(
-          "/auth/refresh", mutation("POST", { refreshToken: previous.refreshToken }),
-        ).then((tokens) => {
-          if (liveSession.current?.refreshToken !== previous.refreshToken) throw new Error("A sessão mudou.");
+        // Every open tab shares one refresh token, and each token works only once (reuse revokes the
+        // session). So refresh under a cross-tab lock, and first check whether another tab already did.
+        const refreshOnce = async () => {
+          const stored = storedSession();
+          if (stored && stored.user.id === previous.user.id && stored.refreshToken !== previous.refreshToken) {
+            return { accessToken: stored.accessToken, refreshToken: stored.refreshToken };
+          }
+          return api<Pick<Session, "accessToken" | "refreshToken">>(
+            "/auth/refresh", mutation("POST", { refreshToken: previous.refreshToken }));
+        };
+        const refresh = (navigator.locks ? navigator.locks.request("pokenav-refresh", refreshOnce) : refreshOnce()).then((tokens) => {
+          const current = liveSession.current?.refreshToken;
+          if (current !== previous.refreshToken && current !== tokens.refreshToken) throw new Error("A sessão mudou.");
           const next = { ...previous, ...tokens };
           saveSession(next);
           return next;
