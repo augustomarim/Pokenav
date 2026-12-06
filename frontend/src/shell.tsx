@@ -10,7 +10,7 @@ const sections: { id: Section; href: string; label: string; icon: IconName }[] =
   { id: "dex", href: "/pokedex", label: "Pokédex", icon: "pokedex" },
   { id: "compendium", href: "/compendio", label: "Compêndio", icon: "compendio" },
   { id: "map", href: "/mapa/red", label: "Mapa", icon: "mapa" },
-  { id: "builder", href: "/teambuilder", label: "Montador", icon: "montador" },
+  { id: "builder", href: "/teambuilder", label: "Builder", icon: "montador" },
 ];
 
 export type Theme = "light" | "dark";

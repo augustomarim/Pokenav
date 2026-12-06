@@ -68,7 +68,7 @@ export function ProfilePage({ request, user, onUser }: Props) {
     </form>
     <section className="card panel-pad"><h2 className="t-h3">Atalhos</h2>
       <div className="mp-links">
-        <a className="mp-link ac-link" href="/teambuilder"><span className="t-label t-muted">Times</span><strong>Abrir o Montador</strong><Icon name="chevronRight" /></a>
+        <a className="mp-link ac-link" href="/teambuilder"><span className="t-label t-muted">Times</span><strong>Abrir o Builder</strong><Icon name="chevronRight" /></a>
         <a className="mp-link ac-link" href="/configuracoes"><span className="t-label t-muted">Conta</span><strong>Senha, tema e aparelhos</strong><Icon name="chevronRight" /></a>
       </div>
     </section>

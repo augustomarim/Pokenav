@@ -35,7 +35,7 @@ function Login({ onLogin }: { onLogin: (session: Session) => void }) {
 
   return <div className="auth">
     <section className="card auth-intro">
-      <span className="t-eyebrow">PokéNav · Montador</span>
+      <span className="t-eyebrow">PokéNav · Builder</span>
       <h1 className="t-display">Seu próximo time começa aqui</h1>
       <p className="t-muted">Escolha o jogo, organize sua equipe e confira as regras do formato. Seus times ficam salvos na sua conta.</p>
       <a className="btn btn-secondary" href="/pokedex">Explorar a Pokédex</a>

@@ -22,7 +22,7 @@ const tiles: { href: string; title: string; text: string; icon: IconName }[] = [
   { href: "/pokedex", title: "Pokédex", text: "Pokémon por região, com filtros de tipo e ficha completa por jogo.", icon: "pokedex" },
   { href: "/compendio", title: "Compêndio", text: "Itens, Pokébolas, berries, golpes, habilidades e naturezas.", icon: "compendio" },
   { href: "/mapa/red", title: "Mapa", text: "Rotas e cidades com encontros, treinadores e conexões.", icon: "mapa" },
-  { href: "/teambuilder", title: "Montador", text: "Monte times por jogo e formato e valide as regras.", icon: "montador" },
+  { href: "/teambuilder", title: "Builder", text: "Monte times por jogo e formato e valide as regras.", icon: "montador" },
 ];
 
 function TeamRow({ team }: { team: RecentTeam }) {
