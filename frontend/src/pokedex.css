@@ -75,7 +75,7 @@
 .dex-card { display: grid; justify-items: center; gap: 0.3rem; padding: 0.9rem 0.75rem 1.1rem; color: var(--text-default); text-decoration: none; text-align: center; }
 .dex-card:hover { outline: 2px solid var(--bg-soft); }
 .sprite-disc { width: 6rem; height: 6rem; border-radius: 50%; background: var(--bg-soft); display: grid; place-items: center; overflow: hidden; }
-.sprite-disc img { width: 86%; height: 86%; object-fit: contain; image-rendering: pixelated; }
+.sprite-disc img { width: 86%; height: 86%; object-fit: contain; }
 .sprite-disc.sm { width: 4.5rem; height: 4.5rem; }
 .dex-no { font-size: 0.8rem; }
 
@@ -131,3 +131,24 @@
 }
 .chip:disabled { opacity: 0.45; cursor: not-allowed; }
 @media (max-width: 767px) { .page-head .back-link { align-self: flex-start; } }
+
+/* Selected type filters take the type's colour. */
+.chip.type-chip.normal[aria-pressed="true"] { background: #a8a77a; color: #141c28; }
+.chip.type-chip.fire[aria-pressed="true"] { background: #d8541e; color: #fff; }
+.chip.type-chip.water[aria-pressed="true"] { background: #3d6fd6; color: #fff; }
+.chip.type-chip.grass[aria-pressed="true"] { background: #4e9f3d; color: #fff; }
+.chip.type-chip.electric[aria-pressed="true"] { background: #f2c230; color: #141c28; }
+.chip.type-chip.ice[aria-pressed="true"] { background: #7fd1cc; color: #141c28; }
+.chip.type-chip.fighting[aria-pressed="true"] { background: #b8262e; color: #fff; }
+.chip.type-chip.poison[aria-pressed="true"] { background: #8e44a8; color: #fff; }
+.chip.type-chip.ground[aria-pressed="true"] { background: #d8b04e; color: #141c28; }
+.chip.type-chip.flying[aria-pressed="true"] { background: #8a73e0; color: #fff; }
+.chip.type-chip.psychic[aria-pressed="true"] { background: #e0457b; color: #fff; }
+.chip.type-chip.bug[aria-pressed="true"] { background: #8da21c; color: #fff; }
+.chip.type-chip.rock[aria-pressed="true"] { background: #b5a13a; color: #141c28; }
+.chip.type-chip.ghost[aria-pressed="true"] { background: #5f4e92; color: #fff; }
+.chip.type-chip.dragon[aria-pressed="true"] { background: #5a3fd6; color: #fff; }
+.chip.type-chip.dark[aria-pressed="true"] { background: #4d3f36; color: #fff; }
+.chip.type-chip.steel[aria-pressed="true"] { background: #8f9baa; color: #141c28; }
+.chip.type-chip.fairy[aria-pressed="true"] { background: #e58fc8; color: #141c28; }
+.dex-mode { flex-wrap: wrap; justify-self: start; }

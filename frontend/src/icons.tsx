@@ -24,13 +24,19 @@ export function Icon({ name, className = "icon" }: { name: IconName; className?:
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
-/** PokéNav device mark: red handheld with a heartbeat screen. */
+/** The Hoenn PokéNav: the item sprite's proportions and line weights, drawn as rounded vectors (same as public/pokenav.svg). */
 export function Logo({ size = 32 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-    <rect x="2" y="3" width="28" height="26" rx="6" fill="#D22B3F" />
-    <rect x="6" y="7" width="20" height="12" rx="2.5" fill="#A8E3F2" stroke="#141C28" strokeWidth="1.2" />
-    <path d="M8 13h4l1.5-3 2.5 6 1.5-3H24" fill="none" stroke="#141C28" strokeWidth="1.3" strokeLinejoin="round" />
-    <circle cx="9.5" cy="23.5" r="2" fill="#fff" /><circle cx="15" cy="23.5" r="2" fill="#fff" />
-    <rect x="19" y="22" width="6" height="3" rx="1.5" fill="#7E1D2C" />
+  return <svg width={size} height={size} viewBox="0 0 22 24" aria-hidden="true">
+    <path d="M7 4.7H15C16.8 4.7 17.6 5.8 18.4 7.6L19.3 10.2C19.8 11.8 19.8 14.4 19.2 16C18.2 18.8 15.8 21.4 13.4 22.4C12 23 10 23 8.6 22.4C6.2 21.4 3.8 18.8 2.8 16C2.2 14.4 2.2 11.8 2.7 10.2L3.6 7.6C4.4 5.8 5.2 4.7 7 4.7Z" fill="#F8C070" stroke="#8A4A1C" strokeWidth="1.1" strokeLinejoin="round" />
+    <path d="M3.9 11.2l0.9-2.6c0.5-1.2 1-1.9 1.8-2.3" fill="none" stroke="#FFE2AA" strokeWidth="1" strokeLinecap="round" />
+    <rect x="8.5" y="1.4" width="5" height="5.6" rx="1.4" fill="#B0A8A8" stroke="#8A4A1C" strokeWidth="1.1" />
+    <rect x="9.5" y="2.4" width="1.3" height="2.2" rx="0.65" fill="#DAD5D5" />
+    <path d="M3.6 12.2h1.2M3.4 14.6h1.2M17.2 12.2h1.2M17.4 14.6h1.2" stroke="#8A4A1C" strokeWidth="0.9" strokeLinecap="round" />
+    <ellipse cx="11" cy="13.1" rx="5.4" ry="5.9" fill="#F8C070" stroke="#8A4A1C" strokeWidth="1.1" />
+    <circle cx="6" cy="18.4" r="1.45" fill="#F07860" stroke="#8A4A1C" strokeWidth="0.9" />
+    <circle cx="16" cy="18.4" r="1.45" fill="#F07860" stroke="#8A4A1C" strokeWidth="0.9" />
+    <circle cx="11" cy="13" r="3.4" fill="#F07860" stroke="#8A4A1C" strokeWidth="1" />
+    <circle cx="11" cy="13" r="1.55" fill="#6060F0" stroke="#8A4A1C" strokeWidth="0.8" />
+    <circle cx="10.5" cy="12.5" r="0.45" fill="#fff" />
   </svg>;
 }

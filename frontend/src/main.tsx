@@ -1,6 +1,7 @@
 import { Home } from "./home";
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { installImageFallback } from "./sprites";
 import { api, ApiError, mutation, persistSession, storedSession, type Session, type User } from "./api";
 import { Montador } from "./montador";
 import { PokedexPage } from "./pokedex";
@@ -144,4 +145,5 @@ function App() {
   </Shell>;
 }
 
+installImageFallback();
 createRoot(document.getElementById("root")!).render(<App />);

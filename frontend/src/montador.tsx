@@ -90,7 +90,8 @@ export const ITEM_GROUPS = [
   { category: "held-items", label: "Batalha", from: 2 }, { category: "choice", label: "Choice", from: 3 },
   { category: "type-enhancement", label: "Tipo", from: 2 }, { category: "in-a-pinch", label: "Berries", from: 3 },
   { category: "picky-healing", label: "Berries de cura", from: 3 }, { category: "plates", label: "Placas", from: 4 },
-  { category: "mega-stones", label: "Mega Stones", from: 6 },
+  { category: "mega-stones", label: "Mega Stones", from: 6, until: 7 },
+  { category: "z-crystals", label: "Cristais Z", from: 7, until: 7 },
 ];
 const itemGroupLabel = (category?: string) => ITEM_GROUPS.find((group) => group.category === category)?.label ?? nameOf(category ?? "item");
 
@@ -746,13 +747,14 @@ function BallModal({ title, game, value, onChoose, onClose }: {
 function ItemModal({ title, game, value, onChoose, onClose }: {
   title: string; game: Version; value: Item | null; onChoose: (value: Item | null) => void; onClose: () => void;
 }) {
-  const groups = ITEM_GROUPS.filter((group) => group.from <= game.group.generationId);
+  const groups = ITEM_GROUPS.filter((group) => group.from <= game.group.generationId && game.group.generationId <= (group.until ?? 99));
   const [group, setGroup] = useState(groups[0]?.category ?? "held-items");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Item | null>(value);
   const search = query.trim();
   const upTo = `&upTo=${game.group.generationId}`;
-  const items = useResource<Item[]>(search ? `/items?q=${encodeURIComponent(search)}${upTo}` : `/items?category=${group}${upTo}`);
+  // Held context: only items a Pokémon can hold (no bag-only copies such as "firium-z--bag").
+  const items = useResource<Item[]>(search ? `/items?q=${encodeURIComponent(search)}${upTo}&held=1` : `/items?category=${group}${upTo}&held=1`);
   return <Modal title="Escolha o item" subtitle={`${title} · Pokémon ${gameLabel(game.identifier)}`} onClose={onClose}
     footer={<ConfirmFooter selected={selected ? nameOf(selected.identifier) : "Sem item"} confirmLabel="Usar este item"
       onCancel={onClose} onConfirm={() => onChoose(selected)} />}>

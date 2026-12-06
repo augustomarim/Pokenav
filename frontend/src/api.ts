@@ -11,9 +11,14 @@ export async function api<T>(path: string, options: RequestInit = {}, token?: st
   const headers = new Headers(options.headers);
   if (options.body) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`/api${path}`, { ...options, headers });
+  let response: Response;
+  try { response = await fetch(`/api${path}`, { ...options, headers }); }
+  catch { throw new ApiError(0, "Sem conexão com o servidor. Confira a internet e tente de novo."); }
   if (response.status === 204) return undefined as T;
-  const result = await response.json();
+  // A proxy or a sleeping server can answer with HTML; never surface the browser's English parse error.
+  const result = await response.json().catch(() => null);
+  if (result === null) throw new ApiError(response.status, response.status >= 500
+    ? "O servidor está indisponível no momento. Tente de novo em instantes." : "Resposta inesperada do servidor.");
   if (!response.ok) throw new ApiError(response.status, result.error ?? "A operação falhou.");
   return result as T;
 }

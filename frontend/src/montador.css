@@ -36,7 +36,7 @@
 .mt-identity { display: grid; justify-items: center; gap: 0.65rem; text-align: center; }
 .mt-identity h2 { margin-top: 0.25rem; }
 .mt-disc { width: 9.5rem; height: 9.5rem; }
-.mt-disc img { image-rendering: pixelated; }
+.mt-disc img { object-fit: contain; }
 .mt-swap { padding: 0.2rem 0.5rem; }
 .mt-switch-row { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-top: 0.25rem; }
 .switch:disabled { opacity: 0.45; cursor: not-allowed; }

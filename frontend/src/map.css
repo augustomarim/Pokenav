@@ -73,7 +73,7 @@
 .mp-party { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 0.9rem 0.9rem; }
 .mp-party-mon { display: grid; justify-items: center; gap: 0.1rem; padding: 0.4rem 0.6rem; border-radius: var(--radius-md); background: var(--bg-surface);
   color: var(--text-default); text-decoration: none; min-width: 5.5rem; }
-.mp-party-mon img { image-rendering: pixelated; }
+.mp-party-mon img { object-fit: contain; }
 .mp-links { display: grid; gap: 2px; }
 .mp-link { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.75rem;
   border-radius: var(--radius-md); color: var(--text-link); text-decoration: none; }

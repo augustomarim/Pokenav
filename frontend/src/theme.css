@@ -200,3 +200,9 @@ body { background: var(--bg-page); color: var(--text-default); font-family: var(
 .avatar.avatar-mon { background: var(--bg-soft); overflow: hidden; }
 .avatar.avatar-mon img { width: 140%; height: auto; image-rendering: pixelated; margin-top: -10%; }
 .account-name { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Picture PokeAPI does not have: neutral placeholder. */
+img.img-missing { opacity: 0.55; image-rendering: auto; object-fit: contain; }
+
+/* HOME renders are smooth art; never pixelate them, even in icon slots. */
+img[src*="/other/home/"] { image-rendering: auto !important; }

@@ -56,7 +56,7 @@ export function CategoryIcon({ category }: { category: Learn["category"] }) {
 
 function Viewer({ pokemonId, game, generation }: { pokemonId: number; game: string; generation: number }) {
   const pixel = hasPixelSprites(game, generation);
-  const [style, setStyle] = useState<SpriteStyle>(pixel ? "pixel" : "home");
+  const [style, setStyle] = useState<SpriteStyle>("home");
   const [back, setBack] = useState(false);
   const current = !pixel && style === "pixel" ? "home" : style;
   const canBack = current !== "home";
@@ -74,9 +74,9 @@ function Viewer({ pokemonId, game, generation }: { pokemonId: number; game: stri
     <div className={`viewer-disc ${current}`}><img key={src} src={src} alt="" /></div>
     <div className="viewer-controls">
       <div className="segmented" role="group" aria-label="Estilo do sprite">
+        <button type="button" aria-pressed={current === "home"} onClick={() => setStyle("home")}>HOME 3D</button>
         <button type="button" aria-pressed={current === "pixel"} disabled={!pixel}
           title={pixel ? undefined : "Este jogo não tem sprites em pixel"} onClick={() => setStyle("pixel")}>Pixel</button>
-        <button type="button" aria-pressed={current === "home"} onClick={() => setStyle("home")}>HOME</button>
         <button type="button" aria-pressed={current === "animated"} onClick={() => setStyle("animated")}>Animado</button>
       </div>
       <div className="segmented" role="group" aria-label="Lado">

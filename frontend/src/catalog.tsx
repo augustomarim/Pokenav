@@ -32,7 +32,8 @@ type Historical = Variety & {
   abilityHistory: { throughGenerationId: number; slot: number; ability: (Kind & { id: number }) | null; isHidden: boolean }[];
 };
 export type Learn = { id: number; level: number; moveId: number; move: Kind; method: Kind };
-export const nameOf = (identifier: string) => identifier.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+/** "firium-z--held" → "Firium Z": PokeAPI suffixes the held/bag copies of Z-Crystals. */
+export const nameOf = (identifier: string) => identifier.replace(/--(held|bag)$/, "").split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 export const sprite = (id: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 const typeNames: Record<string, string> = {
   normal:"Normal", fire:"Fogo", water:"Água", grass:"Planta", electric:"Elétrico", ice:"Gelo",

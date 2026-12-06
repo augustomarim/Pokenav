@@ -62,6 +62,8 @@ compendium.get("/items", async (req, res) => {
       ...describedBy(req.query.upTo),
       category: categories ? { identifier: { in: categories } } : undefined,
       identifier: search ? { contains: search, mode: "insensitive" } : undefined,
+      // held=1: things a Pokémon can hold; drops bag-only duplicates and unused entries.
+      ...(req.query.held === "1" ? { NOT: [{ identifier: { endsWith: "--bag" } }, { category: { identifier: "unused" } }] } : {}),
     },
     include: { berry: true, category: true }, orderBy: { id: "asc" }, ...page(req.query.offset),
   }));
@@ -241,25 +243,30 @@ compendium.get("/catalog/pokemon", async (req, res) => {
   if (region && !boundaries) throw new HttpError(400, "Região de origem sem classificação.");
   const where = {
     identifier: query && number === undefined ? { contains: query, mode: "insensitive" as const } : undefined,
-    id: boundaries ? { gte: boundaries[0], lte: boundaries[1], equals: number } : number !== undefined && !dexIdentifier ? number : undefined,
-    dexEntries: dexIdentifier ? { some: { pokedex: { identifier: dexIdentifier }, number } } : undefined,
+    id: boundaries ? { gte: boundaries[0], lte: boundaries[1], equals: dexIdentifier ? undefined : number } : number !== undefined && !dexIdentifier ? number : undefined,
     pokemon: typeIdentifier ? { some: { isDefault: true, types: { some: { type: { identifier: typeIdentifier } } } } } : undefined,
     generationId: lastGeneration ? { lte: lastGeneration } : undefined,
   };
+  const select = {
+    id: true, identifier: true, generationId: true,
+    pokemon: { where: { isDefault: true }, select: {
+      id: true, identifier: true, types: { select: { type: { select: { identifier: true } } }, orderBy: { slot: "asc" as const } },
+    } },
+  };
+  if (dexIdentifier) {
+    // Regional Pokédex: ordered (and searched) by the regional number.
+    const entryWhere = { pokedex: { identifier: dexIdentifier }, number, species: where };
+    const [total, rows] = await Promise.all([
+      prisma.dexEntry.count({ where: entryWhere }),
+      prisma.dexEntry.findMany({ where: entryWhere, orderBy: { number: "asc" }, ...pagination, select: { number: true, species: { select } } }),
+    ]);
+    const entries = rows.map((row) => ({ ...row.species, dexEntries: [{ number: row.number }] }));
+    res.json({ total, offset: pagination.skip, limit: pagination.take, entries });
+    return;
+  }
   const [total, entries] = await Promise.all([
     prisma.species.count({ where }),
-    prisma.species.findMany({
-      where,
-      orderBy: { id: "asc" },
-      ...pagination,
-      select: {
-        id: true, identifier: true, generationId: true,
-        dexEntries: dexIdentifier ? { where: { pokedex: { identifier: dexIdentifier } }, select: { number: true } } : false,
-        pokemon: { where: { isDefault: true }, select: {
-          id: true, identifier: true, types: { select: { type: { select: { identifier: true } } }, orderBy: { slot: "asc" } },
-        } },
-      },
-    }),
+    prisma.species.findMany({ where, orderBy: { id: "asc" }, ...pagination, select }),
   ]);
   res.json({ total, offset: pagination.skip, limit: pagination.take, entries });
 });

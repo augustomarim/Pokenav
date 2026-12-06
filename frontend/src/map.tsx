@@ -95,7 +95,8 @@ export default function MapPage() {
   const generation = version?.group.generationId ?? 1;
   const places = useLocations(game);
   const maps = useResource<GameMap[]>(`/versions/${game}/maps`);
-  const map = maps.data?.find((entry) => entry.markers?.length);
+  // One map per region (Crystal has Johto and Kanto); each page picks the one whose markers it needs.
+  const regionMaps = (maps.data ?? []).filter((entry) => entry.markers?.length);
 
   function setGame(next: string) {
     context.setGame(next);
@@ -107,12 +108,12 @@ export default function MapPage() {
   if (places.error) return <main id="main" className="page"><p className="empty-note" role="alert">{places.error}</p></main>;
   return identifier
     ? <LocationPage key={identifier} game={game} generation={generation} identifier={decodeURIComponent(identifier)}
-        places={places.places} map={map} field={field} />
-    : <Overview game={game} places={places.places} map={map} field={field} />;
+        places={places.places} maps={regionMaps} field={field} />
+    : <Overview game={game} places={places.places} maps={regionMaps} field={field} />;
 }
 
 /* ---------- overview: map + list ---------- */
-function Overview({ game, places, map, field }: { game: string; places?: Place[]; map?: GameMap; field: ReactNode }) {
+function Overview({ game, places, maps, field }: { game: string; places?: Place[]; maps: GameMap[]; field: ReactNode }) {
   const regions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const place of places ?? []) {
@@ -126,8 +127,9 @@ function Overview({ game, places, map, field }: { game: string; places?: Place[]
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [zoom, setZoom] = useState(1);
-  const markers = new Map(map?.markers?.map((marker) => [marker.identifier, marker]));
   const inRegion = (places ?? []).filter((place) => (place.location.region?.identifier ?? "") === activeRegion);
+  const map = maps.find((entry) => entry.markers!.some((marker) => inRegion.some((place) => place.location.identifier === marker.identifier)));
+  const markers = new Map(map?.markers?.map((marker) => [marker.identifier, marker]));
   const showMap = !!map && inRegion.some((place) => markers.has(place.location.identifier));
   // With a map, list in the order of the map's markers (south to north feels like the game); otherwise alphabetically.
   const ordered = [...inRegion].sort((a, b) => {
@@ -236,9 +238,10 @@ function SelectedCard({ game, place }: { game: string; place: Place }) {
 }
 
 /* ---------- location page ---------- */
-function LocationPage({ game, generation, identifier, places, map, field }: {
-  game: string; generation: number; identifier: string; places?: Place[]; map?: GameMap; field: ReactNode;
+function LocationPage({ game, generation, identifier, places, maps, field }: {
+  game: string; generation: number; identifier: string; places?: Place[]; maps: GameMap[]; field: ReactNode;
 }) {
+  const map = maps.find((entry) => entry.markers!.some((marker) => marker.identifier === identifier));
   const info = useLocationInfo(game, identifier);
   const place = places?.find((entry) => entry.location.identifier === identifier);
   const byId = new Map(places?.map((entry) => [entry.locationId, entry]));

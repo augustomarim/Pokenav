@@ -168,7 +168,7 @@ function Moves({ game, group, generation, selected, onSelect }: Context) {
   return <Layout selected={selected} list={<>
     <Search value={query} onChange={setQuery} placeholder="Buscar golpe…" />
     <div className="chips cp-chips" role="group" aria-label="Tipo">
-      {shownTypes.map((entry) => <button key={entry.identifier} type="button" className="chip" aria-pressed={type === entry.identifier}
+      {shownTypes.map((entry) => <button key={entry.identifier} type="button" className={`chip type-chip ${entry.identifier}`} aria-pressed={type === entry.identifier}
         onClick={() => setType(type === entry.identifier ? "" : entry.identifier)}>{typeNames[entry.identifier]}</button>)}
     </div>
     <div className="table-scroll"><table className="moves cp-table">

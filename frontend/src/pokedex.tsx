@@ -4,7 +4,7 @@ import { nameOf, type Version } from "./catalog";
 import { GameField, useGame } from "./game-context";
 import { gameLabel } from "./game-picker";
 import { Icon } from "./icons";
-import { contextSprite } from "./sprites";
+import { homeRender } from "./sprites";
 
 type Kind = { identifier: string };
 type Card = {
@@ -23,6 +23,11 @@ const REGION_GENERATION: Record<string, number> = { kanto: 1, johto: 2, hoenn: 3
 const TYPE_GENERATION: Record<string, number> = { dark: 2, steel: 2, fairy: 6 };
 const regionName = (identifier: string) => regionNames[identifier] ?? nameOf(identifier);
 export const dexNumber = (value: number) => `Nº ${String(value).padStart(4, "0")}`;
+const regionalNumber = (value: number) => `Nº ${String(value).padStart(3, "0")}`;
+type RegionalDex = { id: number; identifier: string };
+/** "updated-alola" → "Alola", "isle-of-armor" → "Isle Of Armor". */
+export const dexLabel = (identifier: string) =>
+  nameOf(identifier.replace(/^(original|updated|extended|letsgo)-/, "").replace(/-(central|coastal|mountain)$/, " $1"));
 
 export function TypePills({ types }: { types: { type: Kind }[] }) {
   return <span className="type-pills">{types.map(({ type }) =>
@@ -38,13 +43,13 @@ export function BallIcon({ active }: { active: boolean }) {
   </svg>;
 }
 
-function Chips({ label, value, options, onChange }: {
-  label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void;
+function Chips({ label, value, options, onChange, tone }: {
+  label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void; tone?: boolean;
 }) {
   return <div className="filter-row" role="group" aria-label={label}>
     <span className="t-label t-muted filter-label">{label}</span>
     <div className="chips">
-      {options.map((option) => <button key={option.value} type="button" className="chip" aria-pressed={value === option.value}
+      {options.map((option) => <button key={option.value} type="button" className={`chip${tone ? ` type-chip ${option.value}` : ""}`} aria-pressed={value === option.value}
         onClick={() => onChange(value === option.value ? "" : option.value)}>
         <BallIcon active={value === option.value} />{option.label}</button>)}
     </div>
@@ -60,6 +65,9 @@ export function PokedexPage() {
   const [query, setQuery] = useParam("q");
   const [region, setRegion] = useParam("regiao");
   const [type, setType] = useParam("tipo");
+  const [dex, setDex] = useParam("dex");
+  const dexes = useResource<RegionalDex[]>(`/versions/${game}/pokedexes`);
+  const currentDex = dexes.data?.some((entry) => entry.identifier === dex) ? dex : "";
   const [pages, setPages] = useState(1);
   const [copied, setCopied] = useState(false);
   const regions = useResource<Kind[]>("/catalog/origins");
@@ -70,12 +78,13 @@ export function PokedexPage() {
     if (query) params.set("q", query);
     if (region) params.set("regiao", region);
     if (type) params.set("tipo", type);
+    if (currentDex) params.set("dex", currentDex);
     params.set("jogo", game);
     history.replaceState(null, "", `/pokedex?${params}`);
     setPages(1);
-  }, [query, region, type, game]);
+  }, [query, region, type, game, currentDex]);
 
-  const filters = new URLSearchParams({ q: query, origin: region, type, upTo: String(generation) });
+  const filters = new URLSearchParams({ q: query, origin: region, type, dex: currentDex, upTo: String(generation) });
   const firstPage = useResource<Page>(`/catalog/pokemon?${filters}&offset=0`);
   const total = firstPage.data?.total ?? 0;
   const summary = [region && regionName(region), type && typeNames[type]].filter(Boolean).join(" + ");
@@ -89,18 +98,26 @@ export function PokedexPage() {
     <header className="page-head">
       <div>
         <h1 className="t-display">Pokédex</h1>
-        <p className="t-muted">{firstPage.data ? `${total} Pokémon` : "Carregando…"}{region ? ` originários de ${regionName(region)}` : ""} · dados de Pokémon {gameLabel(game)}</p>
+        <p className="t-muted">{firstPage.data ? `${total} Pokémon` : "Carregando…"}{region ? ` originários de ${regionName(region)}` : ""}{currentDex ? ` na Pokédex de ${dexLabel(currentDex)}` : ""} · dados de Pokémon {gameLabel(game)}</p>
       </div>
       <GameField label="Jogo" games={games} value={game} onChange={setGame} />
     </header>
 
     <section className="card filters" aria-label="Filtros">
+      {!!dexes.data?.length && <div className="filter-row" role="group" aria-label="Numeração">
+        <span className="t-label t-muted filter-label">Numeração</span>
+        <div className="segmented dex-mode">
+          <button type="button" aria-pressed={!currentDex} onClick={() => setDex("")}>Nacional</button>
+          {dexes.data.map((entry) => <button key={entry.identifier} type="button" aria-pressed={currentDex === entry.identifier}
+            onClick={() => setDex(entry.identifier)}>{dexLabel(entry.identifier)}</button>)}
+        </div>
+      </div>}
       <label className="search-field"><Icon name="search" />
         <input type="search" value={query} placeholder="Buscar por nome ou número…" aria-label="Buscar por nome ou número"
           onChange={(event) => setQuery(event.target.value)} /></label>
       <Chips label="Região" value={region} onChange={setRegion}
         options={(regions.data ?? []).filter((entry) => (REGION_GENERATION[entry.identifier] ?? 0) <= generation).map((entry) => ({ value: entry.identifier, label: regionName(entry.identifier) }))} />
-      <Chips label="Tipo" value={type} onChange={setType}
+      <Chips label="Tipo" value={type} onChange={setType} tone
         options={(types.data ?? []).filter((entry) => (TYPE_GENERATION[entry.identifier] ?? 1) <= generation).map((entry) => ({ value: entry.identifier, label: typeNames[entry.identifier] ?? nameOf(entry.identifier) }))} />
       <div className="filters-foot">
         <strong>{firstPage.data ? `${total} resultado${total === 1 ? "" : "s"}` : "…"}{summary && ` · ${summary}`}</strong>
@@ -133,8 +150,8 @@ function GridPage({ filters, offset, game, generation }: {
   return <>{page.data.entries.map((entry) => {
     const pokemon = entry.pokemon[0];
     return <a key={entry.id} className="card dex-card" href={`/pokedex/${entry.identifier}?jogo=${game}`}>
-      <span className="sprite-disc"><img src={contextSprite(pokemon?.id ?? entry.id, game, generation)} alt="" loading="lazy" width="80" height="80" /></span>
-      <span className="t-mono t-muted dex-no">{dexNumber(entry.id)}</span>
+      <span className="sprite-disc"><img src={homeRender(pokemon?.id ?? entry.id)} alt="" loading="lazy" width="80" height="80" /></span>
+      <span className="t-mono t-muted dex-no">{entry.dexEntries?.[0] ? regionalNumber(entry.dexEntries[0].number) : dexNumber(entry.id)}</span>
       <strong className="t-h3">{nameOf(entry.identifier)}</strong>
       <TypePills types={pokemon?.types ?? []} />
     </a>;

@@ -1,3 +1,4 @@
+import { translateProblem } from "./validator-pt";
 import { Router } from "express";
 import { Dex as CatalogDex } from "@pkmn/dex";
 import { Dex, TeamValidator, type PokemonSet } from "@pkmn/sim";
@@ -119,7 +120,7 @@ competitive.post("/teams/:teamId/validate", async (req, res) => {
     sets.push({
       name: member.nickname ?? species.name,
       species: species.name,
-      item: member.item?.identifier ?? "",
+      item: member.item?.identifier.replace(/--(held|bag)$/, "") ?? "",
       ability: member.ability?.identifier ?? species.abilities[0] ?? "",
       nature: member.nature?.identifier ?? "",
       moves: member.moves.map(({ move }) => move.identifier),
@@ -129,7 +130,7 @@ competitive.post("/teams/:teamId/validate", async (req, res) => {
       evs, ivs,
     });
   }
-  if (!problems.length) problems.push(...(validator.validateTeam(sets) ?? []));
+  if (!problems.length) problems.push(...(validator.validateTeam(sets) ?? []).map(translateProblem));
   res.json({ formatId: team.formatId, valid: problems.length === 0, problems });
 });
 
