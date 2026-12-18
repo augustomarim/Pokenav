@@ -36,18 +36,24 @@ export function hasPixelSprites(game: string, generation: number) {
   return generation <= 6 && game in FOLDERS;
 }
 
-export function gameSprite(pokemonId: number, game: string, generation: number, back = false) {
+/** Shiny Pokémon arrived in generation 2; the generation 1 sprite folders have no shiny art. */
+export const hasShinyPixel = (generation: number) => generation >= 2;
+
+export function gameSprite(pokemonId: number, game: string, generation: number, back = false, shiny = false) {
   const inEra = pokemonId <= (LAST_IN_GENERATION[generation] ?? 0);
   const folder = FOLDERS[game]?.[0];
-  if (!inEra || !folder) return back ? `${POKEMON}/back/${pokemonId}.png` : `${POKEMON}/${pokemonId}.png`;
-  if (!back) return `${POKEMON}/versions/${folder}/${pokemonId}.png`;
+  const tone = shiny ? "shiny/" : "";
+  if (!inEra || !folder || (shiny && !hasShinyPixel(generation))) {
+    return back ? `${POKEMON}/back/${tone}${pokemonId}.png` : `${POKEMON}/${tone}${pokemonId}.png`;
+  }
+  if (!back) return `${POKEMON}/versions/${folder}/${tone}${pokemonId}.png`;
   const backFolder = BACK_FALLBACK[folder] ?? (FOLDERS[game]?.[1] ? folder : undefined);
-  return backFolder ? `${POKEMON}/versions/${backFolder}/back/${pokemonId}.png` : `${POKEMON}/back/${pokemonId}.png`;
+  return backFolder ? `${POKEMON}/versions/${backFolder}/back/${tone}${pokemonId}.png` : `${POKEMON}/back/${tone}${pokemonId}.png`;
 }
 
 /** Card/grid image: always the Pokémon HOME 3D render (the same art in every game). */
 export function contextSprite(pokemonId: number, _game?: string, _generation?: number, shiny = false) {
-  return shiny ? `${POKEMON}/other/home/shiny/${pokemonId}.png` : homeRender(pokemonId);
+  return homeRender(pokemonId, shiny);
 }
 /** PokeAPI item pictures that load but are scrambled noise; the Let's Go candies reuse their "L" art. */
 const SCRAMBLED_ITEMS: Record<string, string | null> = {
@@ -60,9 +66,9 @@ export const itemSprite = (identifier: string) => {
   return art ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${art}.png` : MISSING;
 };
 
-export const homeRender = (pokemonId: number) => `${POKEMON}/other/home/${pokemonId}.png`;
-export const showdownAnimated = (pokemonId: number, back = false) =>
-  `${POKEMON}/other/showdown/${back ? "back/" : ""}${pokemonId}.gif`;
+export const homeRender = (pokemonId: number, shiny = false) => `${POKEMON}/other/home/${shiny ? "shiny/" : ""}${pokemonId}.png`;
+export const showdownAnimated = (pokemonId: number, back = false, shiny = false) =>
+  `${POKEMON}/other/showdown/${back ? "back/" : ""}${shiny ? "shiny/" : ""}${pokemonId}.gif`;
 /** Generation 7 party icons stop at Melmetal (809); newer Pokémon use the HOME render. */
 export const partyIcon = (pokemonId: number) => pokemonId > 809 && pokemonId < 10000
   ? `${POKEMON}/other/home/${pokemonId}.png` : `${POKEMON}/versions/generation-vii/icons/${pokemonId}.png`;
@@ -84,6 +90,8 @@ export function fallbackImage(src: string): string | null {
   if (src.startsWith("data:")) return null;
   let match = src.match(/\/sprites\/pokemon\/versions\/generation-vii\/icons\/(\d+)\.png$/);
   if (match) return `${POKEMON}/other/home/${match[1]}.png`;
+  match = src.match(/\/sprites\/pokemon\/(?:versions\/.+\/|other\/showdown\/)?(?:back\/)?shiny\/(\d+)\.(?:png|gif)$/);
+  if (match) return `${POKEMON}/other/home/shiny/${match[1]}.png`;
   match = src.match(/\/sprites\/pokemon\/other\/home\/shiny\/(\d+)\.png$/);
   if (match) return `${POKEMON}/other/home/${match[1]}.png`;
   match = src.match(/\/sprites\/pokemon\/other\/home\/(\d+)\.png$/);

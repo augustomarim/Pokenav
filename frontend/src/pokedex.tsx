@@ -4,7 +4,7 @@ import { nameOf, type Version } from "./catalog";
 import { GameField, useGame } from "./game-context";
 import { gameLabel } from "./game-picker";
 import { Icon } from "./icons";
-import { homeRender } from "./sprites";
+import { contextSprite } from "./sprites";
 
 type Kind = { identifier: string };
 type Card = {
@@ -66,9 +66,10 @@ export function PokedexPage() {
   const [region, setRegion] = useParam("regiao");
   const [type, setType] = useParam("tipo");
   const [dex, setDex] = useParam("dex");
+  const [shinyParam, setShinyParam] = useParam("shiny");
+  const shiny = shinyParam === "1";
   const dexes = useResource<RegionalDex[]>(`/versions/${game}/pokedexes`);
   const currentDex = dexes.data?.some((entry) => entry.identifier === dex) ? dex : "";
-  const [pages, setPages] = useState(1);
   const [copied, setCopied] = useState(false);
   const regions = useResource<Kind[]>("/catalog/origins");
   const types = useResource<Kind[]>("/types");
@@ -79,14 +80,15 @@ export function PokedexPage() {
     if (region) params.set("regiao", region);
     if (type) params.set("tipo", type);
     if (currentDex) params.set("dex", currentDex);
+    if (shiny) params.set("shiny", "1");
     params.set("jogo", game);
     history.replaceState(null, "", `/pokedex?${params}`);
-    setPages(1);
-  }, [query, region, type, game, currentDex]);
+  }, [query, region, type, game, currentDex, shiny]);
 
   const filters = new URLSearchParams({ q: query, origin: region, type, dex: currentDex, upTo: String(generation) });
-  const firstPage = useResource<Page>(`/catalog/pokemon?${filters}&offset=0`);
-  const total = firstPage.data?.total ?? 0;
+  // The whole list comes in one request (the API caches it), so there is no "show more" button.
+  const list = useResource<Page>(`/catalog/pokemon?${filters}&limit=all`);
+  const total = list.data?.total ?? 0;
   const summary = [region && regionName(region), type && typeNames[type]].filter(Boolean).join(" + ");
 
   async function copyLink() {
@@ -98,7 +100,7 @@ export function PokedexPage() {
     <header className="page-head">
       <div>
         <h1 className="t-display">Pokédex</h1>
-        <p className="t-muted">{firstPage.data ? `${total} Pokémon` : "Carregando…"}{region ? ` originários de ${regionName(region)}` : ""}{currentDex ? ` na Pokédex de ${dexLabel(currentDex)}` : ""} · dados de Pokémon {gameLabel(game)}</p>
+        <p className="t-muted">{list.data ? `${total} Pokémon` : "Carregando…"}{region ? ` originários de ${regionName(region)}` : ""}{currentDex ? ` na Pokédex de ${dexLabel(currentDex)}` : ""} · dados de Pokémon {gameLabel(game)}</p>
       </div>
       <GameField label="Jogo" games={games} value={game} onChange={setGame} />
     </header>
@@ -120,40 +122,34 @@ export function PokedexPage() {
       <Chips label="Tipo" value={type} onChange={setType} tone
         options={(types.data ?? []).filter((entry) => (TYPE_GENERATION[entry.identifier] ?? 1) <= generation).map((entry) => ({ value: entry.identifier, label: typeNames[entry.identifier] ?? nameOf(entry.identifier) }))} />
       <div className="filters-foot">
-        <strong>{firstPage.data ? `${total} resultado${total === 1 ? "" : "s"}` : "…"}{summary && ` · ${summary}`}</strong>
+        <strong>{list.data ? `${total} resultado${total === 1 ? "" : "s"}` : "…"}{summary && ` · ${summary}`}</strong>
         <span className="filters-actions">
           {(query || region || type) && <button type="button" className="btn btn-ghost"
             onClick={() => { setQuery(""); setRegion(""); setType(""); }}>Limpar filtros</button>}
+          <button type="button" className="btn btn-soft shiny-toggle" aria-pressed={shiny} onClick={() => setShinyParam(shiny ? "" : "1")}>
+            <Icon name="sparkle" />{shiny ? "Shiny" : "Normal"}</button>
           <button type="button" className="btn btn-secondary" onClick={() => void copyLink()}>
             {copied ? "Link copiado" : "Copiar link do filtro"}</button>
         </span>
       </div>
     </section>
 
-    {firstPage.error ? <p className="empty-note" role="alert">{firstPage.error}</p> : <>
+    {list.error ? <p className="empty-note" role="alert">{list.error}</p> : <>
       <div className="dex-cards">
-        {Array.from({ length: pages }, (_, index) => <GridPage key={index} filters={filters.toString()} offset={index * 50}
-          game={game} version={version} generation={generation} />)}
+        {!list.data && <p role="status" className="empty-note">Carregando Pokémon…</p>}
+        {list.data?.entries.map((entry) => <DexCard key={entry.id} entry={entry} game={game} shiny={shiny} />)}
       </div>
-      {firstPage.data && total === 0 && <p className="empty-note">Nenhum Pokémon encontrado com esses filtros.</p>}
-      {firstPage.data && pages * 50 < total && <div className="more">
-        <button type="button" className="btn btn-secondary" onClick={() => setPages(pages + 1)}>Mostrar mais</button></div>}
+      {list.data && total === 0 && <p className="empty-note">Nenhum Pokémon encontrado com esses filtros.</p>}
     </>}
   </main>;
 }
 
-function GridPage({ filters, offset, game, generation }: {
-  filters: string; offset: number; game: string; version?: Version; generation: number;
-}) {
-  const page = useResource<Page>(`/catalog/pokemon?${filters}&offset=${offset}`);
-  if (!page.data) return offset ? <p role="status" className="empty-note">Carregando…</p> : null;
-  return <>{page.data.entries.map((entry) => {
-    const pokemon = entry.pokemon[0];
-    return <a key={entry.id} className="card dex-card" href={`/pokedex/${entry.identifier}?jogo=${game}`}>
-      <span className="sprite-disc"><img src={homeRender(pokemon?.id ?? entry.id)} alt="" loading="lazy" width="80" height="80" /></span>
-      <span className="t-mono t-muted dex-no">{entry.dexEntries?.[0] ? regionalNumber(entry.dexEntries[0].number) : dexNumber(entry.id)}</span>
-      <strong className="t-h3">{nameOf(entry.identifier)}</strong>
-      <TypePills types={pokemon?.types ?? []} />
-    </a>;
-  })}</>;
+function DexCard({ entry, game, shiny }: { entry: Card; game: string; shiny: boolean }) {
+  const pokemon = entry.pokemon[0];
+  return <a className="card dex-card" href={`/pokedex/${entry.identifier}?jogo=${game}`}>
+    <span className="sprite-disc"><img src={contextSprite(pokemon?.id ?? entry.id, game, undefined, shiny)} alt="" loading="lazy" decoding="async" width="80" height="80" /></span>
+    <span className="t-mono t-muted dex-no">{entry.dexEntries?.[0] ? regionalNumber(entry.dexEntries[0].number) : dexNumber(entry.id)}</span>
+    <strong className="t-h3">{nameOf(entry.identifier)}</strong>
+    <TypePills types={pokemon?.types ?? []} />
+  </a>;
 }

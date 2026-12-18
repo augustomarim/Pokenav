@@ -1,14 +1,16 @@
 import { Home } from "./home";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { installImageFallback } from "./sprites";
 import { api, ApiError, mutation, persistSession, SESSION_KEY, storedSession, type Session, type User } from "./api";
-import { Montador } from "./montador";
 import { PokedexPage } from "./pokedex";
-import { FichaPage } from "./ficha";
-import { CompendioPage } from "./compendio";
-import MapPage from "./map";
-import { ProfilePage, SettingsPage } from "./account";
+// Each section loads its own code on first visit, so the first page opens with a smaller bundle.
+const Montador = lazy(() => import("./montador").then((module) => ({ default: module.Montador })));
+const FichaPage = lazy(() => import("./ficha").then((module) => ({ default: module.FichaPage })));
+const CompendioPage = lazy(() => import("./compendio").then((module) => ({ default: module.CompendioPage })));
+const MapPage = lazy(() => import("./map"));
+const ProfilePage = lazy(() => import("./account").then((module) => ({ default: module.ProfilePage })));
+const SettingsPage = lazy(() => import("./account").then((module) => ({ default: module.SettingsPage })));
 import "./styles.css";
 import "./theme.css";
 import "./pokedex.css";
@@ -156,6 +158,7 @@ function App() {
 
   return <Shell active={section} user={session?.user} theme={theme} onTheme={changeTheme} onLogout={() => void logout()}>
     {accountError && <p className="error" role="alert">{accountError}</p>}
+    <Suspense fallback={<main id="main" className="page"><p role="status" className="empty-note">Carregando…</p></main>}>
     {active === "map" ? <MapPage /> : active === "home" ? <Home user={session?.user} request={request} />
       : active === "compendium" ? <CompendioPage section={identifier} />
       : active === "profile" && session ? <ProfilePage request={request} user={session.user} onUser={saveUser} />
@@ -163,6 +166,7 @@ function App() {
       : active === "dex" ? identifier ? <FichaPage identifier={decodeURIComponent(identifier)} /> : <PokedexPage />
       : session ? <Montador request={request} />
       : <main id="main"><Login onLogin={signIn} /></main>}
+    </Suspense>
   </Shell>;
 }
 

@@ -6,7 +6,7 @@ import { gameLabel } from "./game-picker";
 import { Icon } from "./icons";
 import { dexNumber, TypePills } from "./pokedex";
 import {
-  contextSprite, cryUrl, gameSprite, hasPixelSprites, homeRender, latestCryUrl, showdownAnimated, type SpriteStyle,
+  contextSprite, cryUrl, gameSprite, hasPixelSprites, hasShinyPixel, homeRender, latestCryUrl, showdownAnimated, type SpriteStyle,
 } from "./sprites";
 
 type Kind = { identifier: string };
@@ -58,10 +58,14 @@ function Viewer({ pokemonId, game, generation }: { pokemonId: number; game: stri
   const pixel = hasPixelSprites(game, generation);
   const [style, setStyle] = useState<SpriteStyle>("home");
   const [back, setBack] = useState(false);
+  const [shinyChoice, setShiny] = useState(false);
   const current = !pixel && style === "pixel" ? "home" : style;
   const canBack = current !== "home";
-  const src = current === "pixel" ? gameSprite(pokemonId, game, generation, back && canBack)
-    : current === "home" ? homeRender(pokemonId) : showdownAnimated(pokemonId, back && canBack);
+  // Generation 1 games had no shiny Pokémon, so their pixel sprites only come in the normal colours.
+  const canShiny = current !== "pixel" || hasShinyPixel(generation);
+  const shiny = shinyChoice && canShiny;
+  const src = current === "pixel" ? gameSprite(pokemonId, game, generation, back && canBack, shiny)
+    : current === "home" ? homeRender(pokemonId, shiny) : showdownAnimated(pokemonId, back && canBack, shiny);
   const audio = useRef<HTMLAudioElement | null>(null);
   function playCry() {
     audio.current?.pause();
@@ -82,6 +86,11 @@ function Viewer({ pokemonId, game, generation }: { pokemonId: number; game: stri
       <div className="segmented" role="group" aria-label="Lado">
         <button type="button" aria-pressed={!back || !canBack} onClick={() => setBack(false)}>Frente</button>
         <button type="button" aria-pressed={back && canBack} disabled={!canBack} onClick={() => setBack(true)}>Costas</button>
+      </div>
+      <div className="segmented" role="group" aria-label="Cores">
+        <button type="button" aria-pressed={!shiny} onClick={() => setShiny(false)}>Normal</button>
+        <button type="button" aria-pressed={shiny} disabled={!canShiny}
+          title={canShiny ? undefined : "Não existiam Pokémon shiny na 1ª geração"} onClick={() => setShiny(true)}>Shiny</button>
       </div>
     </div>
     <div className="cry-row">

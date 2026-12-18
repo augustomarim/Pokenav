@@ -237,7 +237,8 @@ compendium.get("/catalog/pokemon", async (req, res) => {
   const number = /^\d{1,6}$/.test(query) ? Number(query) : undefined;
   const dexIdentifier = typeof dex === "string" && dex ? dex : undefined;
   const typeIdentifier = typeof type === "string" && type ? type : undefined;
-  const pagination = page(offset);
+  // The Pokédex grid asks for everything at once (about 1,000 small rows); other callers page by 50.
+  const pagination = req.query.limit === "all" ? { skip: 0, take: 2000 } : page(offset);
   const region = typeof origin === "string" && origin ? origin : undefined;
   const boundaries = region && Object.hasOwn(regionalOrigins, region) ? regionalOrigins[region] : undefined;
   if (region && !boundaries) throw new HttpError(400, "Região de origem sem classificação.");
