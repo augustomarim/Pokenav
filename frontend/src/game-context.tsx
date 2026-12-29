@@ -4,6 +4,7 @@ import type { Version } from "./catalog";
 import { art, gameLabel } from "./game-picker";
 import { Icon } from "./icons";
 import { homeRender } from "./sprites";
+import { tr } from "./i18n";
 
 /** The game the user is looking at; shared by the Pokédex and the ficha, remembered per device. */
 export function useGame() {
@@ -42,14 +43,14 @@ function GameModal({ games, value, onChoose, onClose }: {
     return () => document.removeEventListener("keydown", close);
   }, [onClose]);
   return <>
-    <button type="button" className="scrim modal-scrim" aria-label="Fechar" onClick={onClose} />
+    <button type="button" className="scrim modal-scrim" aria-label={tr("Fechar", "Close")} onClick={onClose} />
     <div className="modal card" role="dialog" aria-modal="true" aria-labelledby="game-modal-title">
       <div className="modal-head">
-        <div><h2 className="t-h2" id="game-modal-title">Escolha o jogo</h2>
-          <p className="t-muted">Sprites, números, golpes e textos seguem o jogo escolhido.</p></div>
-        <button type="button" className="btn btn-ghost" onClick={onClose}>Fechar</button>
+        <div><h2 className="t-h2" id="game-modal-title">{tr("Escolha o jogo", "Choose the game")}</h2>
+          <p className="t-muted">{tr("Sprites, números, golpes e textos seguem o jogo escolhido.", "Sprites, numbers, moves and texts follow the chosen game.")}</p></div>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("Fechar", "Close")}</button>
       </div>
-      <div className="segmented" role="tablist" aria-label="Geração">
+      <div className="segmented" role="tablist" aria-label={tr("Geração", "Generation")}>
         {generations.map((entry) => <button key={entry} type="button" role="tab" aria-selected={entry === generation}
           onClick={() => setGeneration(entry)}>Gen {entry}</button>)}
       </div>
@@ -60,7 +61,7 @@ function GameModal({ games, value, onChoose, onClose }: {
             onClick={() => onChoose(entry.identifier)}>
             <img src={homeRender(mascot)} alt="" width="72" height="72" loading="lazy" />
             <strong>Pokémon {gameLabel(entry.identifier)}</strong>
-            <small>{entry.expansions?.length ? `Inclui ${entry.expansions.map((expansion) => expansion.name).join(" e ")}` : `Geração ${generation}`}</small>
+            <small>{entry.expansions?.length ? tr(`Inclui ${entry.expansions.map((expansion) => expansion.name).join(" e ")}`, `Includes ${entry.expansions.map((expansion) => expansion.name).join(" and ")}`) : tr(`Geração ${generation}`, `Generation ${generation}`)}</small>
           </button>;
         })}
       </div>

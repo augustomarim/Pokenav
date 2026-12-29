@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { nameOf, sprite, type Version } from "./catalog";
+import { tr } from "./i18n";
 
 export const art: Record<string, [number, string, string?]> = {
   red: [6, "#b52c3d"], blue: [9, "#386bc2"], yellow: [25, "#9e6e05"],
-  "red-japan": [6, "#9b2840", "Red (Japão)"], "green-japan": [3, "#38804d", "Green (Japão)"],
-  "blue-japan": [9, "#2f536f", "Blue (Japão)"], gold: [250, "#9f6908"], silver: [249, "#5a6b81"],
+  "red-japan": [6, "#9b2840", tr("Red (Japão)", "Red (Japan)")], "green-japan": [3, "#38804d", tr("Green (Japão)", "Green (Japan)")],
+  "blue-japan": [9, "#2f536f", tr("Blue (Japão)", "Blue (Japan)")], gold: [250, "#9f6908"], silver: [249, "#5a6b81"],
   crystal: [245, "#19748a"], ruby: [383, "#a33242"], sapphire: [382, "#22619f"], emerald: [384, "#208257"],
   firered: [6, "#bc3e25", "FireRed"], leafgreen: [3, "#367c30", "LeafGreen"],
   diamond: [483, "#3e6191"], pearl: [484, "#a44f86"], platinum: [487, "#5d5969"],
@@ -33,10 +34,10 @@ export function GamePicker({ versions, value, onChange }: {
   const chosen = games.find((version) => String(version.id) === value);
   const displayed = generation ?? chosen?.group.generationId ?? generations.at(-1);
   return <fieldset className="game-picker">
-    <legend>Jogo</legend>
-    <nav className="generations" aria-label="Gerações dos jogos">
+    <legend>{tr("Jogo", "Game")}</legend>
+    <nav className="generations" aria-label={tr("Gerações dos jogos", "Game generations")}>
       {generations.map((entry) => <button key={entry} type="button" aria-pressed={displayed === entry}
-        onClick={() => setGeneration(entry)}>Geração {entry}</button>)}
+        onClick={() => setGeneration(entry)}>{tr("Geração", "Generation")} {entry}</button>)}
     </nav>
     <div className="game-grid">
       {games.filter((version) => version.group.generationId === displayed).map((version) => {
@@ -45,13 +46,13 @@ export function GamePicker({ versions, value, onChange }: {
           aria-pressed={value === String(version.id)} onClick={() => onChange(String(version.id))}>
           <span className="game-chip" aria-hidden="true"><img src={sprite(mascot)} alt="" width="56" height="56" /></span>
           <span className="game-card-text"><strong>{gameLabel(version.identifier)}</strong>
-            {!!version.expansions?.length && <small>+ {version.expansions.length} {version.expansions.length === 1 ? "expansão" : "expansões"}</small>}</span>
+            {!!version.expansions?.length && <small>+ {version.expansions.length} {version.expansions.length === 1 ? tr("expansão", "expansion") : tr("expansões", "expansions")}</small>}</span>
         </button>;
       })}
     </div>
     {chosen && <div className="game-selection">
       <strong>{gameLabel(chosen.identifier)}</strong>
-      {!!chosen.expansions?.length && <span>Inclui {chosen.expansions.map((entry) => entry.name).join(" e ")}</span>}
+      {!!chosen.expansions?.length && <span>{tr("Inclui", "Includes")} {chosen.expansions.map((entry) => entry.name).join(tr(" e ", " and "))}</span>}
     </div>}
   </fieldset>;
 }

@@ -1,3 +1,5 @@
+import { tr } from "./i18n";
+
 export type Text = { language: string; text: string; versionGroup?: { identifier: string; generationId: number } };
 
 /** Description for the chosen game: same games first, then the latest older one, then anything. */
@@ -10,4 +12,4 @@ export function describe(list: Text[] | undefined, group?: string, generation = 
   return pick?.text.replace(/\s+/g, " ");
 }
 
-export const CATEGORY_NAMES = { Physical: "Físico", Special: "Especial", Status: "Status" };
+export const CATEGORY_NAMES = { Physical: tr("Físico", "Physical"), Special: tr("Especial", "Special"), Status: tr("Status", "Status") };

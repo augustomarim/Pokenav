@@ -1,6 +1,7 @@
 import { ChoiceButtons } from "./choice-buttons";
 import { useState } from "react";
 import { useResource } from "./api";
+import { tr } from "./i18n";
 
 export type Version = {
   id: number; identifier: string; group: { identifier: string; generationId: number };
@@ -36,9 +37,9 @@ export type Learn = { id: number; level: number; moveId: number; move: Kind; met
 export const nameOf = (identifier: string) => identifier.replace(/--(held|bag)$/, "").split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 export const sprite = (id: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 const typeNames: Record<string, string> = {
-  normal:"Normal", fire:"Fogo", water:"Água", grass:"Planta", electric:"Elétrico", ice:"Gelo",
-  fighting:"Lutador", poison:"Veneno", ground:"Terra", flying:"Voador", psychic:"Psíquico",
-  bug:"Inseto", rock:"Pedra", ghost:"Fantasma", dragon:"Dragão", dark:"Sombrio", steel:"Aço", fairy:"Fada",
+  normal:"Normal", fire:tr("Fogo", "Fire"), water:tr("Água", "Water"), grass:tr("Planta", "Grass"), electric:tr("Elétrico", "Electric"), ice:tr("Gelo", "Ice"),
+  fighting:tr("Lutador", "Fighting"), poison:tr("Veneno", "Poison"), ground:tr("Terra", "Ground"), flying:tr("Voador", "Flying"), psychic:tr("Psíquico", "Psychic"),
+  bug:tr("Inseto", "Bug"), rock:tr("Pedra", "Rock"), ghost:tr("Fantasma", "Ghost"), dragon:tr("Dragão", "Dragon"), dark:tr("Sombrio", "Dark"), steel:tr("Aço", "Steel"), fairy:tr("Fada", "Fairy"),
 };
 
 export function TypeLabels({ types }: { types: { type: Kind }[] }) {
@@ -48,8 +49,8 @@ export function TypeLabels({ types }: { types: { type: Kind }[] }) {
 }
 
 function dexLabel(identifier: string) {
-  if (identifier === "original-alola") return "Alola · Sun e Moon";
-  if (identifier === "updated-alola") return "Alola · Ultra Sun e Ultra Moon";
+  if (identifier === "original-alola") return tr("Alola · Sun e Moon", "Alola · Sun and Moon");
+  if (identifier === "updated-alola") return tr("Alola · Ultra Sun e Ultra Moon", "Alola · Ultra Sun and Ultra Moon");
   return nameOf(identifier);
 }
 
@@ -59,9 +60,9 @@ function PickerByGeneration({ games, generation, game, onGeneration, onGame }: {
 }) {
   const generations = [...new Set(games.map((entry) => entry.group.generationId))].sort((a, b) => a - b);
   return <>
-    <ChoiceButtons label="Geração" value={generation} options={generations.map((entry) =>
-      ({ value: String(entry), label: `Geração ${entry}` }))} onChange={onGeneration} />
-    <ChoiceButtons label="Jogo" value={game} options={games.filter((entry) => String(entry.group.generationId) === generation)
+    <ChoiceButtons label={tr("Geração", "Generation")} value={generation} options={generations.map((entry) =>
+      ({ value: String(entry), label: tr(`Geração ${entry}`, `Generation ${entry}`) }))} onChange={onGeneration} />
+    <ChoiceButtons label={tr("Jogo", "Game")} value={game} options={games.filter((entry) => String(entry.group.generationId) === generation)
       .map((entry) => ({ value: entry.identifier, label: nameOf(entry.identifier) }))} onChange={onGame} />
   </>;
 }
@@ -99,12 +100,12 @@ export function PokemonGrid({ onPick, version, doubles }: {
     [entry.identifier, doubles ? entry.doubles : entry.singles]));
   return <>
     <div className="catalog-toolbar panel stack">
-      <ChoiceButtons label="Ver Pokédex" value={mode}
-        options={[{ value: "region", label: "Por região de origem" }, { value: "game", label: "Por jogo" }]}
+      <ChoiceButtons label={tr("Ver Pokédex", "View Pokédex")} value={mode}
+        options={[{ value: "region", label: tr("Por região de origem", "By region of origin") }, { value: "game", label: tr("Por jogo", "By game") }]}
         onChange={(value) => { setMode(value); setOffset(0); }} />
-      <label>Buscar<input placeholder="Nome ou número" value={query} onChange={(e) => { setQuery(e.target.value); setOffset(0); }} /></label>
-      {mode === "region" ? <ChoiceButtons label="Região de origem" value={region} className="ball-filter"
-        options={[{ value: "", label: "Todas" }, ...(regions ?? []).map((entry) =>
+      <label>{tr("Buscar", "Search")}<input placeholder={tr("Nome ou número", "Name or number")} value={query} onChange={(e) => { setQuery(e.target.value); setOffset(0); }} /></label>
+      {mode === "region" ? <ChoiceButtons label={tr("Região de origem", "Region of origin")} value={region} className="ball-filter"
+        options={[{ value: "", label: tr("Todas", "All") }, ...(regions ?? []).map((entry) =>
           ({ value: entry.identifier, label: nameOf(entry.identifier) }))]}
         onChange={(value) => { setRegion(value); setOffset(0); }} /> : <>
         {!version && <PickerByGeneration games={games} generation={generation} game={game}
@@ -114,21 +115,21 @@ export function PokemonGrid({ onPick, version, doubles }: {
             if (first) setGame(first.identifier);
           }}
           onGame={(value) => { setGame(value); setDex(""); setOffset(0); }} />}
-        {(gameDexes.data?.length ?? 0) > 1 && <ChoiceButtons label="Pokédex do jogo"
+        {(gameDexes.data?.length ?? 0) > 1 && <ChoiceButtons label={tr("Pokédex do jogo", "Game Pokédex")}
           value={selectedDex?.identifier ?? ""} options={(gameDexes.data ?? []).map((entry) =>
             ({ value: entry.identifier, label: dexLabel(entry.identifier) }))}
           onChange={(value) => { setDex(value); setOffset(0); }} />}
       </>}
-      <ChoiceButtons label="Tipo" value={type} className="ball-filter"
-        options={[{ value: "", label: "Todos" }, ...(types ?? []).map((entry) =>
+      <ChoiceButtons label={tr("Tipo", "Type")} value={type} className="ball-filter"
+        options={[{ value: "", label: tr("Todos", "All") }, ...(types ?? []).map((entry) =>
           ({ value: entry.identifier, label: typeNames[entry.identifier] ?? nameOf(entry.identifier) }))]}
         onChange={(value) => { setType(value); setOffset(0); }} />
     </div>
     {mode === "game" && !selectedDex
       ? <p role={gameDexes.error ? "alert" : "status"}>{gameDexes.error ??
-        (gameDexes.data ? "Esse jogo não tem Pokédex cadastrada no acervo." : "Carregando Pokédex do jogo…")}</p>
-      : result.error ? <p className="error" role="alert">{result.error}</p> : !page ? <p role="status">Carregando Pokémon…</p> : <>
-      <div className="result-count">{page.total} Pokémon {mode === "region" && region ? `· Originários de ${nameOf(region)}` : mode === "game" && selectedDex ? `· ${dexLabel(selectedDex.identifier)}` : ""}</div>
+        (gameDexes.data ? tr("Esse jogo não tem Pokédex cadastrada no acervo.", "This game has no Pokédex in the catalog.") : tr("Carregando Pokédex do jogo…", "Loading the game's Pokédex…"))}</p>
+      : result.error ? <p className="error" role="alert">{result.error}</p> : !page ? <p role="status">{tr("Carregando Pokémon…", "Loading Pokémon…")}</p> : <>
+      <div className="result-count">{page.total} Pokémon {mode === "region" && region ? tr(`· Originários de ${nameOf(region)}`, `· Native to ${nameOf(region)}`) : mode === "game" && selectedDex ? `· ${dexLabel(selectedDex.identifier)}` : ""}</div>
       <div className="dex-grid">
         {page.entries.map((entry) => {
           const pokemon = entry.pokemon[0];
@@ -144,11 +145,11 @@ export function PokemonGrid({ onPick, version, doubles }: {
             : <a className="monster" key={entry.id} href={`/pokedex/${entry.identifier}`}>{content}</a>;
         })}
       </div>
-      {!page.entries.length && <p>Nenhum Pokémon encontrado com esses filtros.</p>}
-      {page.total > page.limit && <nav className="pager" aria-label="Páginas da Pokédex">
-        <button className="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - page.limit))}>Anterior</button>
-        <span>{Math.floor(offset / page.limit) + 1} de {Math.ceil(page.total / page.limit)}</span>
-        <button className="secondary" disabled={offset + page.limit >= page.total} onClick={() => setOffset(offset + page.limit)}>Próxima</button>
+      {!page.entries.length && <p>{tr("Nenhum Pokémon encontrado com esses filtros.", "No Pokémon match these filters.")}</p>}
+      {page.total > page.limit && <nav className="pager" aria-label={tr("Páginas da Pokédex", "Pokédex pages")}>
+        <button className="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - page.limit))}>{tr("Anterior", "Previous")}</button>
+        <span>{Math.floor(offset / page.limit) + 1} {tr("de", "of")} {Math.ceil(page.total / page.limit)}</span>
+        <button className="secondary" disabled={offset + page.limit >= page.total} onClick={() => setOffset(offset + page.limit)}>{tr("Próxima", "Next")}</button>
       </nav>}
     </>}
   </>;
@@ -193,7 +194,7 @@ export function DexDetail({ identifier }: { identifier: string }) {
   const text = entries.find((entry) => entry.language === "pt-br" || entry.language === "pt") ??
     entries.find((entry) => entry.language === "en") ?? entries[0];
   if (error) return <p role="alert" className="error">{error}</p>;
-  if (!data || !variety) return <p role="status">Carregando ficha…</p>;
+  if (!data || !variety) return <p role="status">{tr("Carregando ficha…", "Loading Pokémon page…")}</p>;
   return <>
     <a className="back-link" href="/pokedex">← Pokédex</a>
     <div className="detail-hero panel">
@@ -201,7 +202,7 @@ export function DexDetail({ identifier }: { identifier: string }) {
       <div><span className="eyebrow">#{String(data.id).padStart(3, "0")}</span>
       <h1>{nameOf(data.identifier)}</h1><TypeLabels types={visibleTypes} /></div>
     </div>
-    <section className="panel stack detail-context" aria-label="Contexto da ficha">
+    <section className="panel stack detail-context" aria-label={tr("Contexto da ficha", "Page context")}>
       <PickerByGeneration games={versions?.filter((entry) => !entry.expansionOf) ?? []}
         generation={generation} game={version}
         onGeneration={(value) => {
@@ -209,28 +210,28 @@ export function DexDetail({ identifier }: { identifier: string }) {
           const first = versions?.find((entry) => !entry.expansionOf && String(entry.group.generationId) === value);
           if (first) setVersion(first.identifier);
         }} onGame={setVersion} />
-      {data.pokemon.length > 1 && <ChoiceButtons label="Variedade" value={variety.identifier}
+      {data.pokemon.length > 1 && <ChoiceButtons label={tr("Variedade", "Variety")} value={variety.identifier}
         options={data.pokemon.map((entry) => ({ value: entry.identifier, label: nameOf(entry.identifier) }))}
         onChange={setSelected} />}
     </section>
     <div className="detail-grid">
-      <section className="panel stack"><h2>Entrada da Pokédex</h2>
-        <p>{text ? text.text.replace(/[\r\n\f]+/g, " ") : "Sem texto cadastrado para o jogo escolhido."}</p>
-        <h2>Numeração regional</h2>
+      <section className="panel stack"><h2>{tr("Entrada da Pokédex", "Pokédex entry")}</h2>
+        <p>{text ? text.text.replace(/[\r\n\f]+/g, " ") : tr("Sem texto cadastrado para o jogo escolhido.", "No text available for the chosen game.")}</p>
+        <h2>{tr("Numeração regional", "Regional numbers")}</h2>
         <div className="type-list">{data.dexEntries.map((dex) => <span className="tag" key={dex.pokedex.identifier}>
           {nameOf(dex.pokedex.identifier)} #{dex.number}</span>)}</div>
       </section>
-      <section className="panel stack"><h2>Atributos base</h2><p className="muted">Geração {generation} · histórico disponível na PokéAPI</p>
+      <section className="panel stack"><h2>{tr("Atributos base", "Base stats")}</h2><p className="muted">{tr(`Geração ${generation} · histórico disponível na PokéAPI`, `Generation ${generation} · history from PokéAPI`)}</p>
         {[...visibleStats.values()].map(({ stat, baseStat }) => <div key={stat.identifier} className="stat-line">
           <span>{nameOf(stat.identifier)}</span><meter max="255" value={baseStat} /> <strong>{baseStat}</strong></div>)}
-        <h2>Habilidades</h2>{currentGeneration < 3 ? <p>Este jogo ainda não tem habilidades.</p> : <div className="type-list">{[...visibleAbilities.values()].filter((ability) => ability !== null).map((ability) =>
+        <h2>{tr("Habilidades", "Abilities")}</h2>{currentGeneration < 3 ? <p>{tr("Este jogo ainda não tem habilidades.", "This game has no abilities yet.")}</p> : <div className="type-list">{[...visibleAbilities.values()].filter((ability) => ability !== null).map((ability) =>
           <span className="tag" key={ability.id}>{nameOf(ability.identifier)}</span>)}</div>}
       </section>
     </div>
-    <section className="panel stack"><h2>Golpes · {nameOf(version)}</h2>
-      {learned.error ? <p className="error">{learned.error}</p> : !learned.data ? <p>Carregando golpes…</p>
-        : !learned.data.length ? <p>Sem golpes cadastrados para essa combinação.</p>
-        : <div className="table-wrap"><table><thead><tr><th>Golpe</th><th>Método</th><th>Nível</th></tr></thead>
+    <section className="panel stack"><h2>{tr("Golpes", "Moves")} · {nameOf(version)}</h2>
+      {learned.error ? <p className="error">{learned.error}</p> : !learned.data ? <p>{tr("Carregando golpes…", "Loading moves…")}</p>
+        : !learned.data.length ? <p>{tr("Sem golpes cadastrados para essa combinação.", "No moves available for this combination.")}</p>
+        : <div className="table-wrap"><table><thead><tr><th>{tr("Golpe", "Move")}</th><th>{tr("Método", "Method")}</th><th>{tr("Nível", "Level")}</th></tr></thead>
           <tbody>{learned.data.map((entry) => <tr key={entry.id}><td>{nameOf(entry.move.identifier)}</td>
             <td>{nameOf(entry.method.identifier)}</td><td>{entry.level || "—"}</td></tr>)}</tbody></table></div>}
     </section>

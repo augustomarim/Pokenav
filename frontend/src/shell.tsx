@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { User } from "./api";
 import { Icon, Logo, type IconName } from "./icons";
 import { partyIcon } from "./sprites";
+import { lang, setLang, tr } from "./i18n";
 
 export type Section = "home" | "dex" | "compendium" | "map" | "builder" | "other";
 
 const sections: { id: Section; href: string; label: string; icon: IconName }[] = [
-  { id: "home", href: "/", label: "Início", icon: "home" },
+  { id: "home", href: "/", label: tr("Início", "Home"), icon: "home" },
   { id: "dex", href: "/pokedex", label: "Pokédex", icon: "pokedex" },
-  { id: "compendium", href: "/compendio", label: "Compêndio", icon: "compendio" },
-  { id: "map", href: "/mapa/red", label: "Mapa", icon: "mapa" },
+  { id: "compendium", href: "/compendio", label: tr("Compêndio", "Compendium"), icon: "compendio" },
+  { id: "map", href: "/mapa/red", label: tr("Mapa", "Map"), icon: "mapa" },
   { id: "builder", href: "/teambuilder", label: "Builder", icon: "montador" },
 ];
 
@@ -44,20 +45,28 @@ function AccountMenu({ user, theme, onTheme, onLogout, onClose }: {
   user: User; theme: Theme; onTheme: (theme: Theme) => void; onLogout: () => void; onClose: () => void;
 }) {
   const dark = theme === "dark";
-  return <div className="account-menu" role="menu" aria-label="Conta">
+  return <div className="account-menu" role="menu" aria-label={tr("Conta", "Account")}>
     <div className="menu-user"><Avatar user={user} large />
       <div><strong>{user.name ?? firstName(user)}</strong><small>{user.email}</small></div></div>
-    <a className="menu-item" role="menuitem" href="/perfil" onClick={onClose}><Icon name="user" />Perfil</a>
-    <a className="menu-item" role="menuitem" href="/configuracoes" onClick={onClose}><Icon name="settings" />Configurações</a>
+    <a className="menu-item" role="menuitem" href="/perfil" onClick={onClose}><Icon name="user" />{tr("Perfil", "Profile")}</a>
+    <a className="menu-item" role="menuitem" href="/configuracoes" onClick={onClose}><Icon name="settings" />{tr("Configurações", "Settings")}</a>
     <div className="menu-divider" />
     <div className="menu-item" onClick={() => onTheme(dark ? "light" : "dark")}>
-      <Icon name="moon" /><span className="grow" id="dark-label">Modo escuro</span>
+      <Icon name="moon" /><span className="grow" id="dark-label">{tr("Modo escuro", "Dark mode")}</span>
       <button type="button" role="switch" className="switch" aria-checked={dark} aria-labelledby="dark-label"
         onClick={(event) => { event.stopPropagation(); onTheme(dark ? "light" : "dark"); }} />
     </div>
     <div className="menu-divider" />
     <button type="button" className="menu-item danger" role="menuitem" onClick={() => { onClose(); onLogout(); }}>
-      <Icon name="logout" />Sair</button>
+      <Icon name="logout" />{tr("Sair", "Sign out")}</button>
+  </div>;
+}
+
+/** PT / EN switch; the choice is kept in this browser and reloads the page in the new language. */
+export function LanguageSwitch() {
+  return <div className="segmented lang-switch" role="group" aria-label={tr("Idioma", "Language")}>
+    <button type="button" aria-pressed={lang === "pt"} lang="pt-BR" title="Português" onClick={() => setLang("pt")}>PT</button>
+    <button type="button" aria-pressed={lang === "en"} lang="en" title="English" onClick={() => setLang("en")}>EN</button>
   </div>;
 }
 
@@ -79,16 +88,17 @@ export function Shell({ active, user, theme, onTheme, onLogout, children }: {
 
   return <>
     <header className="app-header"><div className="app-bar">
-      <a className="brand-link" href="/" aria-label="PokéNav · Início"><Logo />PokéNav</a>
-      <nav className="main-nav desktop-only" aria-label="Principal">
+      <a className="brand-link" href="/" aria-label={tr("PokéNav · Início", "PokéNav · Home")}><Logo />PokéNav</a>
+      <nav className="main-nav desktop-only" aria-label={tr("Principal", "Main")}>
         {sections.map((item) => <a key={item.id} className="nav-link" href={item.href}
           aria-current={active === item.id ? "page" : undefined}>{item.label}</a>)}
       </nav>
       <form className="search-field desktop-only" action="/pokedex" role="search">
         <Icon name="search" />
-        <input type="search" name="q" aria-label="Buscar" placeholder="Buscar Pokémon, golpe ou local…" />
+        <input type="search" name="q" aria-label={tr("Buscar", "Search")} placeholder={tr("Buscar Pokémon, golpe ou local…", "Search Pokémon, move or place…")} />
       </form>
-      <a className="icon-btn mobile-only" href="/pokedex?busca=1" aria-label="Buscar"><Icon name="search" /></a>
+      <a className="icon-btn mobile-only" href="/pokedex?busca=1" aria-label={tr("Buscar", "Search")}><Icon name="search" /></a>
+      <LanguageSwitch />
       <div className="account" ref={accountRef}>
         {user ? <>
           <button type="button" className="account-btn desktop-only" aria-haspopup="menu" aria-expanded={open}
@@ -96,26 +106,26 @@ export function Shell({ active, user, theme, onTheme, onLogout, children }: {
             <Avatar user={user} /><span className="account-name">{firstName(user)}</span><Icon name="chevronDown" className="icon" />
           </button>
           <button type="button" className="avatar-btn mobile-only" aria-haspopup="menu" aria-expanded={open}
-            aria-label="Abrir menu da conta" onClick={() => setOpen((value) => !value)}>
+            aria-label={tr("Abrir menu da conta", "Open account menu")} onClick={() => setOpen((value) => !value)}>
             <Avatar user={user} />
           </button>
           {open && <>
             <div className="account-popover desktop-only">{menu}</div>
             <div className="mobile-only">
-              <button type="button" className="scrim" aria-label="Fechar menu" onClick={() => setOpen(false)} />
+              <button type="button" className="scrim" aria-label={tr("Fechar menu", "Close menu")} onClick={() => setOpen(false)} />
               <div className="sheet card"><span className="sheet-handle" aria-hidden="true" />{menu}</div>
             </div>
           </>}
         </> : <>
-          <button type="button" className="icon-btn" aria-label={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}
+          <button type="button" className="icon-btn" aria-label={theme === "dark" ? tr("Usar tema claro", "Use light theme") : tr("Usar tema escuro", "Use dark theme")}
             aria-pressed={theme === "dark"} onClick={() => onTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
-          <a className="btn btn-secondary" href="/login">Entrar</a>
+          <a className="btn btn-secondary" href="/login">{tr("Entrar", "Sign in")}</a>
         </>}
       </div>
     </div></header>
     {open && <div className="scrim page-scrim desktop-only" aria-hidden="true" />}
     <div className="app-main">{children}</div>
-    <nav className="tabbar" aria-label="Principal">
+    <nav className="tabbar" aria-label={tr("Principal", "Main")}>
       {sections.map((item) => <a key={item.id} className="tab" href={item.href} aria-current={active === item.id ? "page" : undefined}>
         <span className="tab-pill"><Icon name={item.icon} /></span>{item.label}</a>)}
     </nav>

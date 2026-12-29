@@ -9,6 +9,7 @@ import {
   contextSprite, cryUrl, gameSprite, hasPixelSprites, hasShinyPixel, homeRender, latestCryUrl, showdownAnimated, type SpriteStyle,
 } from "./sprites";
 import { CATEGORY_NAMES, describe, type Text } from "./texts";
+import { tr } from "./i18n";
 
 type Kind = { identifier: string };
 type Stage = { id: number; identifier: string; pokemon: { id: number; types: { type: Kind }[] }[]; evolutions?: Stage[] };
@@ -23,14 +24,14 @@ type Learn = { id: number; level: number; move: Move; method: Kind; category: "P
 type AbilityInfo = { descriptions: { language: string; text: string }[] };
 
 const statNames: Record<string, string> = {
-  hp: "HP", attack: "Ataque", defense: "Defesa", "special-attack": "Atq. Especial",
-  "special-defense": "Def. Especial", speed: "Velocidade", special: "Especial",
+  hp: "HP", attack: tr("Ataque", "Attack"), defense: tr("Defesa", "Defense"), "special-attack": tr("Atq. Especial", "Sp. Atk"),
+  "special-defense": tr("Def. Especial", "Sp. Def"), speed: tr("Velocidade", "Speed"), special: tr("Especial", "Special"),
 };
 const methods = [
-  { id: "level-up", label: "Por nível" }, { id: "machine", label: "MT / MO" },
-  { id: "egg", label: "Ovo" }, { id: "tutor", label: "Tutor" },
+  { id: "level-up", label: tr("Por nível", "Level up") }, { id: "machine", label: tr("MT / MO", "TM / HM") },
+  { id: "egg", label: tr("Ovo", "Egg") }, { id: "tutor", label: "Tutor" },
 ];
-const categoryNames = { Physical: "Físico", Special: "Especial", Status: "Status" };
+const categoryNames = { Physical: tr("Físico", "Physical"), Special: tr("Especial", "Special"), Status: "Status" };
 
 /** First generation where a form family exists in the games (by identifier suffix). */
 const FORM_DEBUT: [RegExp, number][] = [
@@ -78,25 +79,25 @@ function Viewer({ pokemonId, game, generation }: { pokemonId: number; game: stri
   return <div className="viewer">
     <div className={`viewer-disc ${current}`}><img key={src} src={src} alt="" /></div>
     <div className="viewer-controls">
-      <div className="segmented" role="group" aria-label="Estilo do sprite">
+      <div className="segmented" role="group" aria-label={tr("Estilo do sprite", "Sprite style")}>
         <button type="button" aria-pressed={current === "home"} onClick={() => setStyle("home")}>HOME 3D</button>
         <button type="button" aria-pressed={current === "pixel"} disabled={!pixel}
-          title={pixel ? undefined : "Este jogo não tem sprites em pixel"} onClick={() => setStyle("pixel")}>Pixel</button>
-        <button type="button" aria-pressed={current === "animated"} onClick={() => setStyle("animated")}>Animado</button>
+          title={pixel ? undefined : tr("Este jogo não tem sprites em pixel", "This game has no pixel sprites")} onClick={() => setStyle("pixel")}>Pixel</button>
+        <button type="button" aria-pressed={current === "animated"} onClick={() => setStyle("animated")}>{tr("Animado", "Animated")}</button>
       </div>
-      <div className="segmented" role="group" aria-label="Lado">
-        <button type="button" aria-pressed={!back || !canBack} onClick={() => setBack(false)}>Frente</button>
-        <button type="button" aria-pressed={back && canBack} disabled={!canBack} onClick={() => setBack(true)}>Costas</button>
+      <div className="segmented" role="group" aria-label={tr("Lado", "Side")}>
+        <button type="button" aria-pressed={!back || !canBack} onClick={() => setBack(false)}>{tr("Frente", "Front")}</button>
+        <button type="button" aria-pressed={back && canBack} disabled={!canBack} onClick={() => setBack(true)}>{tr("Costas", "Back")}</button>
       </div>
-      <div className="segmented" role="group" aria-label="Cores">
-        <button type="button" aria-pressed={!shiny} onClick={() => setShiny(false)}>Normal</button>
+      <div className="segmented" role="group" aria-label={tr("Cores", "Colours")}>
+        <button type="button" aria-pressed={!shiny} onClick={() => setShiny(false)}>{tr("Normal", "Regular")}</button>
         <button type="button" aria-pressed={shiny} disabled={!canShiny}
-          title={canShiny ? undefined : "Não existiam Pokémon shiny na 1ª geração"} onClick={() => setShiny(true)}>Shiny</button>
+          title={canShiny ? undefined : tr("Não existiam Pokémon shiny na 1ª geração", "There were no shiny Pokémon in generation 1")} onClick={() => setShiny(true)}>Shiny</button>
       </div>
     </div>
     <div className="cry-row">
-      <button type="button" className="btn btn-soft" onClick={playCry}><Icon name="sound" />Ouvir grito</button>
-      <small className="t-muted">{generation <= 5 ? `Grito clássico · Ger. ${generation}` : "Grito atual"}</small>
+      <button type="button" className="btn btn-soft" onClick={playCry}><Icon name="sound" />{tr("Ouvir grito", "Play cry")}</button>
+      <small className="t-muted">{generation <= 5 ? tr(`Grito clássico · Ger. ${generation}`, `Classic cry · Gen ${generation}`) : tr("Grito atual", "Current cry")}</small>
     </div>
   </div>;
 }
@@ -105,8 +106,8 @@ function AbilityRow({ identifier, hidden }: { identifier: string; hidden: boolea
   const info = useResource<AbilityInfo>(`/abilities/${identifier}`);
   const text = info.data && pickText(info.data.descriptions)?.text;
   return <div className="ability">
-    <strong>{nameOf(identifier)}{hidden && <span className="t-muted"> · oculta</span>}</strong>
-    <small className="t-muted">{text ?? (info.error ? "Sem descrição." : "…")}</small>
+    <strong>{nameOf(identifier)}{hidden && <span className="t-muted"> · {tr("oculta", "hidden")}</span>}</strong>
+    <small className="t-muted">{text ?? (info.error ? tr("Sem descrição.", "No description.") : "…")}</small>
   </div>;
 }
 
@@ -160,17 +161,17 @@ function MovePopover({ identifier, category, anchor }: { identifier: string; cat
   const data = move.data;
   return <div className="card move-popover" role="tooltip" style={style}>
     <strong className="t-h3">{nameOf(identifier)}</strong>
-    {!data ? <p className="t-muted small">{move.error ?? "Carregando…"}</p> : <>
+    {!data ? <p className="t-muted small">{move.error ?? tr("Carregando…", "Loading…")}</p> : <>
       <div className="cp-badges"><TypePills types={[{ type: data.type }]} /><CategoryIcon category={category} />
         {category && <span className="t-muted small">{CATEGORY_NAMES[category]}</span>}</div>
-      <p className="small">{describe(data.descriptions, version?.group.identifier, generation) ?? "Sem descrição registrada."}</p>
+      <p className="small">{describe(data.descriptions, version?.group.identifier, generation) ?? tr("Sem descrição registrada.", "No description available.")}</p>
       <div className="move-popover-stats t-mono small">
-        <span><small className="t-label t-muted">Poder</small>{data.power ?? "—"}</span>
-        <span><small className="t-label t-muted">Precisão</small>{data.accuracy ? `${data.accuracy}%` : "—"}</span>
+        <span><small className="t-label t-muted">{tr("Poder", "Power")}</small>{data.power ?? "—"}</span>
+        <span><small className="t-label t-muted">{tr("Precisão", "Accuracy")}</small>{data.accuracy ? `${data.accuracy}%` : "—"}</span>
         <span><small className="t-label t-muted">PP</small>{data.pp ?? "—"}</span>
-        <span><small className="t-label t-muted">Prioridade</small>{data.priority > 0 ? `+${data.priority}` : data.priority}</span>
+        <span><small className="t-label t-muted">{tr("Prioridade", "Priority")}</small>{data.priority > 0 ? `+${data.priority}` : data.priority}</span>
       </div>
-      <small className="t-muted">Clique para abrir no Compêndio</small>
+      <small className="t-muted">{tr("Clique para abrir no Compêndio", "Click to open in the Compendium")}</small>
     </>}
   </div>;
 }
@@ -186,7 +187,7 @@ export function FichaPage({ identifier }: { identifier: string }) {
   const gameDexes = useResource<{ identifier: string; region: Kind | null }[]>(`/versions/${game}/pokedexes`);
 
   if (error) return <p role="alert" className="empty-note">{error}</p>;
-  if (!data || !variety) return <p role="status" className="empty-note">Carregando ficha…</p>;
+  if (!data || !variety) return <p role="status" className="empty-note">{tr("Carregando ficha…", "Loading entry…")}</p>;
 
   const pastStats = history.data?.statHistory.filter((entry) => entry.throughGenerationId >= generation) ?? [];
   const stats = new Map(variety.stats.map((entry) => [entry.stat.identifier, entry.baseStat]));
@@ -227,16 +228,16 @@ export function FichaPage({ identifier }: { identifier: string }) {
   return <main id="main" className="page">
     <div className="page-head">
       <a className="back-link" href={`/pokedex?jogo=${game}`}>← Pokédex</a>
-      <GameField label="Contexto do jogo" games={games} value={game} onChange={setGame} />
+      <GameField label={tr("Contexto do jogo", "Game context")} games={games} value={game} onChange={setGame} />
     </div>
     <div className="ficha">
       <div className="ficha-side">
         <section className="card identity">
           <Viewer key={`${variety.id}-${game}`} pokemonId={variety.id} game={game} generation={generation} />
-          <span className="t-mono t-muted">{dexNumber(data.id)}{regionalDex && ` · ${nameOf(regionalDex.pokedex.identifier)} Nº ${String(regionalDex.number).padStart(3, "0")}`}</span>
+          <span className="t-mono t-muted">{dexNumber(data.id)}{regionalDex && ` · ${nameOf(regionalDex.pokedex.identifier)} ${tr("Nº", "No.")} ${String(regionalDex.number).padStart(3, "0")}`}</span>
           <h1 className="t-display">{nameOf(data.identifier)}</h1>
           <TypePills types={types} />
-          {data.pokemon.length > 1 && <div className="chips center" role="group" aria-label="Formas">
+          {data.pokemon.length > 1 && <div className="chips center" role="group" aria-label={tr("Formas", "Forms")}>
             {data.pokemon.map((entry) => {
               const missing = formDebut(entry.identifier) > generation;
               return <button key={entry.identifier} type="button" className="chip" aria-pressed={entry.identifier === variety.identifier}
@@ -245,19 +246,19 @@ export function FichaPage({ identifier }: { identifier: string }) {
             })}
           </div>}
           {data.pokemon.some((entry) => formDebut(entry.identifier) > generation) &&
-            <small className="t-muted">Formas apagadas não existem em Pokémon {gameLabel(game)}.</small>}
+            <small className="t-muted">{tr("Formas apagadas não existem em Pokémon", "Greyed-out forms do not exist in Pokémon")} {gameLabel(game)}.</small>}
           <p className="flavor">{flavor ?? `Sem texto da Pokédex em Pokémon ${gameLabel(game)}.`}</p>
         </section>
         <section className="card panel-pad">
-          <h2 className="t-h3">Habilidades</h2>
-          {generation < 3 ? <p className="t-muted">Habilidades só existem a partir da geração 3.</p>
+          <h2 className="t-h3">{tr("Habilidades", "Abilities")}</h2>
+          {generation < 3 ? <p className="t-muted">{tr("Habilidades só existem a partir da geração 3.", "Abilities only exist from generation 3 onwards.")}</p>
             : shownAbilities.map((entry) => <AbilityRow key={entry.ability!.identifier} identifier={entry.ability!.identifier} hidden={entry.hidden} />)}
-          {generation >= 3 && generation < 5 && hasHidden && <p className="t-muted small">A habilidade oculta só aparece a partir de Black e White.</p>}
+          {generation >= 3 && generation < 5 && hasHidden && <p className="t-muted small">{tr("A habilidade oculta só aparece a partir de Black e White.", "Hidden abilities only appear from Black and White onwards.")}</p>}
         </section>
       </div>
       <div className="ficha-main">
         <section className="card panel-pad">
-          <div className="row-between"><h2 className="t-h3">Atributos base</h2><span className="t-mono t-muted">Total {total}</span></div>
+          <div className="row-between"><h2 className="t-h3">{tr("Atributos base", "Base stats")}</h2><span className="t-mono t-muted">Total {total}</span></div>
           <div className="stats">
             {[...stats.entries()].map(([stat, value]) => <div className="stat" key={stat}>
               <span className="t-muted">{statNames[stat] ?? nameOf(stat)}</span><span className="t-mono">{value}</span>
@@ -266,21 +267,21 @@ export function FichaPage({ identifier }: { identifier: string }) {
           </div>
         </section>
         {data.chain && (data.chain.evolutions?.length ?? 0) > 0 && <section className="card panel-pad">
-          <h2 className="t-h3">Evolução</h2>
+          <h2 className="t-h3">{tr("Evolução", "Evolution")}</h2>
           <Evolution chain={data.chain} current={data.id} game={game} generation={generation} />
         </section>}
         <section className="card panel-pad">
           <div className="row-between wrap">
-            <h2 className="t-h3">Golpes em {gameLabel(game)}</h2>
+            <h2 className="t-h3">{tr("Golpes em", "Moves in")} {gameLabel(game)}</h2>
             <div className="tabs" role="tablist">
               {methods.map((entry) => <button key={entry.id} type="button" role="tab" aria-selected={method === entry.id}
                 onClick={() => setMethod(entry.id)}>{entry.label}</button>)}
             </div>
           </div>
-          {learned.error ? <p className="t-muted" role="alert">{learned.error}</p> : !learned.data ? <p className="t-muted">Carregando golpes…</p>
-            : !moves.length ? <p className="t-muted">Nenhum golpe por esse método neste jogo.</p>
+          {learned.error ? <p className="t-muted" role="alert">{learned.error}</p> : !learned.data ? <p className="t-muted">{tr("Carregando golpes…", "Loading moves…")}</p>
+            : !moves.length ? <p className="t-muted">{tr("Nenhum golpe por esse método neste jogo.", "No moves by this method in this game.")}</p>
             : <div className="table-scroll"><table className="moves">
-              <thead><tr>{method === "level-up" && <th>Nível</th>}<th>Golpe</th><th>Tipo</th><th>Cat.</th><th>Poder</th><th>Precisão</th></tr></thead>
+              <thead><tr>{method === "level-up" && <th>{tr("Nível", "Level")}</th>}<th>{tr("Golpe", "Move")}</th><th>{tr("Tipo", "Type")}</th><th>Cat.</th><th>{tr("Poder", "Power")}</th><th>{tr("Precisão", "Accuracy")}</th></tr></thead>
               <tbody>{moves.map((entry) => <tr key={entry.id}>
                 {method === "level-up" && <td className="t-mono">{entry.level || "—"}</td>}
                 <td><MoveLink identifier={entry.move.identifier} game={game} category={entry.category} /></td>

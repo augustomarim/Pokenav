@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { installImageFallback } from "./sprites";
 import { api, ApiError, mutation, persistSession, SESSION_KEY, storedSession, type Session, type User } from "./api";
 import { PokedexPage } from "./pokedex";
+import { tr } from "./i18n";
 // Each section loads its own code on first visit, so the first page opens with a smaller bundle.
 const Montador = lazy(() => import("./montador").then((module) => ({ default: module.Montador })));
 const FichaPage = lazy(() => import("./ficha").then((module) => ({ default: module.FichaPage })));
@@ -38,25 +39,25 @@ function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   return <div className="auth">
     <section className="card auth-intro">
       <span className="t-eyebrow">PokéNav · Builder</span>
-      <h1 className="t-display">Seu próximo time começa aqui</h1>
-      <p className="t-muted">Escolha o jogo, organize sua equipe e confira as regras do formato. Seus times ficam salvos na sua conta.</p>
-      <a className="btn btn-secondary" href="/pokedex">Explorar a Pokédex</a>
+      <h1 className="t-display">{tr("Seu próximo time começa aqui", "Your next team starts here")}</h1>
+      <p className="t-muted">{tr("Escolha o jogo, organize sua equipe e confira as regras do formato. Seus times ficam salvos na sua conta.", "Pick the game, organize your team and check the format rules. Your teams are saved to your account.")}</p>
+      <a className="btn btn-secondary" href="/pokedex">{tr("Explorar a Pokédex", "Explore the Pokédex")}</a>
     </section>
     <form className="card auth-form" onSubmit={(event) => void submit(event)}>
-      <div className="segmented auth-switch" role="tablist" aria-label="Acesso à conta">
-        <button type="button" role="tab" aria-selected={!register} onClick={() => { setRegister(false); setError(""); }}>Entrar</button>
-        <button type="button" role="tab" aria-selected={register} onClick={() => { setRegister(true); setError(""); }}>Criar conta</button>
+      <div className="segmented auth-switch" role="tablist" aria-label={tr("Acesso à conta", "Account access")}>
+        <button type="button" role="tab" aria-selected={!register} onClick={() => { setRegister(false); setError(""); }}>{tr("Entrar", "Sign in")}</button>
+        <button type="button" role="tab" aria-selected={register} onClick={() => { setRegister(true); setError(""); }}>{tr("Criar conta", "Create account")}</button>
       </div>
-      <h2 className="t-h2">{register ? "Crie sua conta" : "Entre no PokéNav"}</h2>
-      <label className="mt-field"><span className="t-label t-muted">E-mail</span>
-        <input type="email" autoComplete="email" placeholder="treinador@exemplo.com"
+      <h2 className="t-h2">{register ? tr("Crie sua conta", "Create your account") : tr("Entre no PokéNav", "Sign in to PokéNav")}</h2>
+      <label className="mt-field"><span className="t-label t-muted">{tr("E-mail", "Email")}</span>
+        <input type="email" autoComplete="email" placeholder={tr("treinador@exemplo.com", "trainer@example.com")}
           maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-      <label className="mt-field"><span className="t-label t-muted">Senha</span>
+      <label className="mt-field"><span className="t-label t-muted">{tr("Senha", "Password")}</span>
         <input type="password" autoComplete={register ? "new-password" : "current-password"}
           minLength={12} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} />
-        {register && <small className="t-muted">Use pelo menos 12 caracteres.</small>}</label>
+        {register && <small className="t-muted">{tr("Use pelo menos 12 caracteres.", "Use at least 12 characters.")}</small>}</label>
       {error && <p className="mt-alert" role="alert">{error}</p>}
-      <button className="btn btn-primary" disabled={busy}>{busy ? "Aguarde…" : register ? "Criar conta" : "Entrar"}</button>
+      <button className="btn btn-primary" disabled={busy}>{busy ? tr("Aguarde…", "Please wait…") : register ? tr("Criar conta", "Create account") : tr("Entrar", "Sign in")}</button>
     </form>
   </div>;
 }
@@ -93,7 +94,7 @@ function App() {
 
   const request = useCallback(async <T,>(path: string, options: RequestInit = {}) => {
     const previous = liveSession.current;
-    if (!previous) throw new Error("Entre para continuar.");
+    if (!previous) throw new Error(tr("Entre para continuar.", "Sign in to continue."));
     try { return await api<T>(path, options, previous.accessToken); }
     catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401) throw error;
@@ -115,7 +116,7 @@ function App() {
         };
         const refresh = (navigator.locks ? navigator.locks.request("pokenav-refresh", refreshOnce) : refreshOnce()).then((tokens) => {
           const current = liveSession.current?.refreshToken;
-          if (current !== previous.refreshToken && current !== tokens.refreshToken) throw new Error("A sessão mudou.");
+          if (current !== previous.refreshToken && current !== tokens.refreshToken) throw new Error(tr("A sessão mudou.", "The session changed."));
           const next = { ...previous, ...tokens };
           saveSession(next);
           return next;
@@ -158,7 +159,7 @@ function App() {
 
   return <Shell active={section} user={session?.user} theme={theme} onTheme={changeTheme} onLogout={() => void logout()}>
     {accountError && <p className="error" role="alert">{accountError}</p>}
-    <Suspense fallback={<main id="main" className="page"><p role="status" className="empty-note">Carregando…</p></main>}>
+    <Suspense fallback={<main id="main" className="page"><p role="status" className="empty-note">{tr("Carregando…", "Loading…")}</p></main>}>
     {active === "map" ? <MapPage /> : active === "home" ? <Home user={session?.user} request={request} />
       : active === "compendium" ? <CompendioPage section={identifier} />
       : active === "profile" && session ? <ProfilePage request={request} user={session.user} onUser={saveUser} />

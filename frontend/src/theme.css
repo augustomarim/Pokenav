@@ -206,3 +206,7 @@ img.img-missing { opacity: 0.55; image-rendering: auto; object-fit: contain; }
 
 /* HOME renders are smooth art; never pixelate them, even in icon slots. */
 img[src*="/other/home/"] { image-rendering: auto !important; }
+
+/* Header language switch */
+.segmented.lang-switch { flex-wrap: nowrap; flex: none; }
+.segmented.lang-switch button { padding: 0.35rem 0.55rem; min-width: 2.4rem; line-height: 1; }

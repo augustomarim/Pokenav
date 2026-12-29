@@ -5,6 +5,7 @@ import { GameField, useGame } from "./game-context";
 import { gameLabel } from "./game-picker";
 import { Icon } from "./icons";
 import { contextSprite } from "./sprites";
+import { tr } from "./i18n";
 
 type Kind = { identifier: string };
 type Card = {
@@ -14,16 +15,31 @@ type Card = {
 type Page = { entries: Card[]; total: number; offset: number; limit: number };
 
 export const typeNames: Record<string, string> = {
-  normal: "Normal", fire: "Fogo", water: "Água", grass: "Planta", electric: "Elétrico", ice: "Gelo",
-  fighting: "Lutador", poison: "Veneno", ground: "Terra", flying: "Voador", psychic: "Psíquico",
-  bug: "Inseto", rock: "Pedra", ghost: "Fantasma", dragon: "Dragão", dark: "Sombrio", steel: "Aço", fairy: "Fada",
+  normal: tr("Normal", "Normal"),
+  fire: tr("Fogo", "Fire"),
+  water: tr("Água", "Water"),
+  grass: tr("Planta", "Grass"),
+  electric: tr("Elétrico", "Electric"),
+  ice: tr("Gelo", "Ice"),
+  fighting: tr("Lutador", "Fighting"),
+  poison: tr("Veneno", "Poison"),
+  ground: tr("Terra", "Ground"),
+  flying: tr("Voador", "Flying"),
+  psychic: tr("Psíquico", "Psychic"),
+  bug: tr("Inseto", "Bug"),
+  rock: tr("Pedra", "Rock"),
+  ghost: tr("Fantasma", "Ghost"),
+  dragon: tr("Dragão", "Dragon"),
+  dark: tr("Sombrio", "Dark"),
+  steel: tr("Aço", "Steel"),
+  fairy: tr("Fada", "Fairy"),
 };
 const regionNames: Record<string, string> = { unova: "Unova", kalos: "Kalos", alola: "Alola", galar: "Galar", hisui: "Hisui", paldea: "Paldea" };
 const REGION_GENERATION: Record<string, number> = { kanto: 1, johto: 2, hoenn: 3, sinnoh: 4, unova: 5, kalos: 6, alola: 7, galar: 8, hisui: 8, paldea: 9 };
 const TYPE_GENERATION: Record<string, number> = { dark: 2, steel: 2, fairy: 6 };
 const regionName = (identifier: string) => regionNames[identifier] ?? nameOf(identifier);
-export const dexNumber = (value: number) => `Nº ${String(value).padStart(4, "0")}`;
-const regionalNumber = (value: number) => `Nº ${String(value).padStart(3, "0")}`;
+export const dexNumber = (value: number) => `${tr("Nº", "No.")} ${String(value).padStart(4, "0")}`;
+const regionalNumber = (value: number) => `${tr("Nº", "No.")} ${String(value).padStart(3, "0")}`;
 type RegionalDex = { id: number; identifier: string };
 /** "updated-alola" → "Alola", "isle-of-armor" → "Isle Of Armor". */
 export const dexLabel = (identifier: string) =>
@@ -100,46 +116,48 @@ export function PokedexPage() {
     <header className="page-head">
       <div>
         <h1 className="t-display">Pokédex</h1>
-        <p className="t-muted">{list.data ? `${total} Pokémon` : "Carregando…"}{region ? ` originários de ${regionName(region)}` : ""}{currentDex ? ` na Pokédex de ${dexLabel(currentDex)}` : ""} · dados de Pokémon {gameLabel(game)}</p>
+        <p className="t-muted">{list.data ? `${total} Pokémon` : tr("Carregando…", "Loading…")}{region ? tr(` originários de ${regionName(region)}`, ` from ${regionName(region)}`) : ""}{currentDex ? tr(` na Pokédex de ${dexLabel(currentDex)}`, ` in the ${dexLabel(currentDex)} Pokédex`) : ""} · {tr("dados de Pokémon", "data from Pokémon")} {gameLabel(game)}</p>
       </div>
-      <GameField label="Jogo" games={games} value={game} onChange={setGame} />
+      <GameField label={tr("Jogo", "Game")} games={games} value={game} onChange={setGame} />
     </header>
 
-    <section className="card filters" aria-label="Filtros">
-      {!!dexes.data?.length && <div className="filter-row" role="group" aria-label="Numeração">
-        <span className="t-label t-muted filter-label">Numeração</span>
+    <section className="card filters" aria-label={tr("Filtros", "Filters")}>
+      {!!dexes.data?.length && <div className="filter-row" role="group" aria-label={tr("Numeração", "Numbering")}>
+        <span className="t-label t-muted filter-label">{tr("Numeração", "Numbering")}</span>
         <div className="segmented dex-mode">
-          <button type="button" aria-pressed={!currentDex} onClick={() => setDex("")}>Nacional</button>
+          <button type="button" aria-pressed={!currentDex} onClick={() => setDex("")}>{tr("Nacional", "National")}</button>
           {dexes.data.map((entry) => <button key={entry.identifier} type="button" aria-pressed={currentDex === entry.identifier}
             onClick={() => setDex(entry.identifier)}>{dexLabel(entry.identifier)}</button>)}
         </div>
       </div>}
       <label className="search-field"><Icon name="search" />
-        <input type="search" value={query} placeholder="Buscar por nome ou número…" aria-label="Buscar por nome ou número"
+        <input type="search" value={query} placeholder={tr("Buscar por nome ou número…", "Search by name or number…")} aria-label={tr("Buscar por nome ou número", "Search by name or number")}
           onChange={(event) => setQuery(event.target.value)} /></label>
-      <Chips label="Região" value={region} onChange={setRegion}
+      <Chips label={tr("Região", "Region")} value={region} onChange={setRegion}
         options={(regions.data ?? []).filter((entry) => (REGION_GENERATION[entry.identifier] ?? 0) <= generation).map((entry) => ({ value: entry.identifier, label: regionName(entry.identifier) }))} />
-      <Chips label="Tipo" value={type} onChange={setType} tone
+      <Chips label={tr("Tipo", "Type")} value={type} onChange={setType} tone
         options={(types.data ?? []).filter((entry) => (TYPE_GENERATION[entry.identifier] ?? 1) <= generation).map((entry) => ({ value: entry.identifier, label: typeNames[entry.identifier] ?? nameOf(entry.identifier) }))} />
       <div className="filters-foot">
-        <strong>{list.data ? `${total} resultado${total === 1 ? "" : "s"}` : "…"}{summary && ` · ${summary}`}</strong>
+        <strong>{list.data ? tr(`${total} resultado${total === 1 ? "" : "s"}`, `${total} result${total === 1 ? "" : "s"}`) : "…"}{summary && ` · ${summary}`}</strong>
         <span className="filters-actions">
           {(query || region || type) && <button type="button" className="btn btn-ghost"
-            onClick={() => { setQuery(""); setRegion(""); setType(""); }}>Limpar filtros</button>}
-          <button type="button" className="btn btn-soft shiny-toggle" aria-pressed={shiny} onClick={() => setShinyParam(shiny ? "" : "1")}>
-            <Icon name="sparkle" />{shiny ? "Shiny" : "Normal"}</button>
+            onClick={() => { setQuery(""); setRegion(""); setType(""); }}>{tr("Limpar filtros", "Clear filters")}</button>}
+          <div className="segmented shiny-mode" role="group" aria-label={tr("Cores dos sprites", "Sprite colours")}>
+            <button type="button" aria-pressed={!shiny} onClick={() => setShinyParam("")}>{tr("Normal", "Regular")}</button>
+            <button type="button" aria-pressed={shiny} onClick={() => setShinyParam("1")}><Icon name="sparkle" />Shiny</button>
+          </div>
           <button type="button" className="btn btn-secondary" onClick={() => void copyLink()}>
-            {copied ? "Link copiado" : "Copiar link do filtro"}</button>
+            {copied ? tr("Link copiado", "Link copied") : tr("Copiar link do filtro", "Copy filter link")}</button>
         </span>
       </div>
     </section>
 
     {list.error ? <p className="empty-note" role="alert">{list.error}</p> : <>
       <div className="dex-cards">
-        {!list.data && <p role="status" className="empty-note">Carregando Pokémon…</p>}
+        {!list.data && <p role="status" className="empty-note">{tr("Carregando Pokémon…", "Loading Pokémon…")}</p>}
         {list.data?.entries.map((entry) => <DexCard key={entry.id} entry={entry} game={game} shiny={shiny} />)}
       </div>
-      {list.data && total === 0 && <p className="empty-note">Nenhum Pokémon encontrado com esses filtros.</p>}
+      {list.data && total === 0 && <p className="empty-note">{tr("Nenhum Pokémon encontrado com esses filtros.", "No Pokémon match these filters.")}</p>}
     </>}
   </main>;
 }

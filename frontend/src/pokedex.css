@@ -75,7 +75,11 @@
 .dex-card { display: grid; justify-items: center; gap: 0.3rem; padding: 0.9rem 0.75rem 1.1rem; color: var(--text-default); text-decoration: none; text-align: center; }
 /* About 1,000 cards render at once: the browser skips laying out the ones off screen. */
 .dex-card { content-visibility: auto; contain-intrinsic-size: auto 12rem; }
-.shiny-toggle[aria-pressed="true"] { background: #F6C945; color: #3A2A00; }
+.filters-actions { align-items: center; }
+.shiny-mode { flex-wrap: nowrap; }
+.shiny-mode button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 5.5rem; line-height: 1; }
+.shiny-mode .icon { width: 1rem; height: 1rem; }
+.shiny-mode button:last-child[aria-pressed="true"] { background: #F6C945; color: #3A2A00; }
 .dex-card:hover { outline: 2px solid var(--bg-soft); }
 .sprite-disc { width: 6rem; height: 6rem; border-radius: 50%; background: var(--bg-soft); display: grid; place-items: center; overflow: hidden; }
 .sprite-disc img { width: 86%; height: 86%; object-fit: contain; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { tr } from "./i18n";
 
 export type User = {
   id: string; email: string; name: string | null;
@@ -13,13 +14,13 @@ export async function api<T>(path: string, options: RequestInit = {}, token?: st
   if (token) headers.set("Authorization", `Bearer ${token}`);
   let response: Response;
   try { response = await fetch(`/api${path}`, { ...options, headers }); }
-  catch { throw new ApiError(0, "Sem conexão com o servidor. Confira a internet e tente de novo."); }
+  catch { throw new ApiError(0, tr("Sem conexão com o servidor. Confira a internet e tente de novo.", "Cannot reach the server. Check your connection and try again.")); }
   if (response.status === 204) return undefined as T;
   // A proxy or a sleeping server can answer with HTML; never surface the browser's English parse error.
   const result = await response.json().catch(() => null);
   if (result === null) throw new ApiError(response.status, response.status >= 500
-    ? "O servidor está indisponível no momento. Tente de novo em instantes." : "Resposta inesperada do servidor.");
-  if (!response.ok) throw new ApiError(response.status, result.error ?? "A operação falhou.");
+    ? tr("O servidor está indisponível no momento. Tente de novo em instantes.", "The server is unavailable right now. Try again in a moment.") : tr("Resposta inesperada do servidor.", "Unexpected response from the server."));
+  if (!response.ok) throw new ApiError(response.status, result.error ?? tr("A operação falhou.", "The operation failed."));
   return result as T;
 }
 
