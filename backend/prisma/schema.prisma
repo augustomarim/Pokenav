@@ -297,6 +297,8 @@ model PokemonStat {
 
 model Ability {
   descriptions AbilityDescription[]
+  /// Original Portuguese summary of the mechanic (data/pt/abilities.json), shown in the PT interface.
+  descriptionPt String?
   trainerParty TrainerPartyMember[]
   history      PokemonAbilityHistory[]
   id           Int                     @id
@@ -321,6 +323,8 @@ model PokemonAbility {
 
 model Move {
   descriptions MoveDescription[]
+  /// Original Portuguese summary of the effect (data/pt/move-effects.json), shown in the PT interface.
+  descriptionPt String?
   trainerMoves TrainerPartyMove[]
   id           Int                @id
   identifier   String             @unique

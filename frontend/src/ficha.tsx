@@ -8,7 +8,7 @@ import { dexNumber, TypePills } from "./pokedex";
 import {
   contextSprite, cryUrl, gameSprite, hasPixelSprites, hasShinyPixel, homeRender, latestCryUrl, showdownAnimated, type SpriteStyle,
 } from "./sprites";
-import { CATEGORY_NAMES, describe, type Text } from "./texts";
+import { CATEGORY_NAMES, describe, portuguese, type Text } from "./texts";
 import { tr } from "./i18n";
 
 type Kind = { identifier: string };
@@ -21,7 +21,7 @@ type Historical = {
 };
 type Move = { identifier: string; power: number | null; accuracy: number | null; pp: number | null; type: Kind };
 type Learn = { id: number; level: number; move: Move; method: Kind; category: "Physical" | "Special" | "Status" | null };
-type AbilityInfo = { descriptions: { language: string; text: string }[] };
+type AbilityInfo = { descriptions: { language: string; text: string }[]; descriptionPt?: string | null };
 
 const statNames: Record<string, string> = {
   hp: "HP", attack: tr("Ataque", "Attack"), defense: tr("Defesa", "Defense"), "special-attack": tr("Atq. Especial", "Sp. Atk"),
@@ -104,7 +104,7 @@ function Viewer({ pokemonId, game, generation }: { pokemonId: number; game: stri
 
 function AbilityRow({ identifier, hidden }: { identifier: string; hidden: boolean }) {
   const info = useResource<AbilityInfo>(`/abilities/${identifier}`);
-  const text = info.data && pickText(info.data.descriptions)?.text;
+  const text = info.data && (portuguese(info.data.descriptionPt) ?? pickText(info.data.descriptions)?.text);
   return <div className="ability">
     <strong>{nameOf(identifier)}{hidden && <span className="t-muted"> · {tr("oculta", "hidden")}</span>}</strong>
     <small className="t-muted">{text ?? (info.error ? tr("Sem descrição.", "No description.") : "…")}</small>
@@ -133,7 +133,7 @@ function Evolution({ chain, current, game, generation }: { chain: Stage; current
   </div>;
 }
 
-type FullMove = Move & { generationId: number; priority: number; descriptions: Text[] };
+type FullMove = Move & { generationId: number; priority: number; descriptions: Text[]; descriptionPt?: string | null };
 
 /** Move name in the learnset: opens the move in the Compêndio; hovering (or focusing) shows a summary card. */
 function MoveLink({ identifier, game, category }: { identifier: string; game: string; category: Learn["category"] }) {
@@ -164,7 +164,7 @@ function MovePopover({ identifier, category, anchor }: { identifier: string; cat
     {!data ? <p className="t-muted small">{move.error ?? tr("Carregando…", "Loading…")}</p> : <>
       <div className="cp-badges"><TypePills types={[{ type: data.type }]} /><CategoryIcon category={category} />
         {category && <span className="t-muted small">{CATEGORY_NAMES[category]}</span>}</div>
-      <p className="small">{describe(data.descriptions, version?.group.identifier, generation) ?? tr("Sem descrição registrada.", "No description available.")}</p>
+      <p className="small">{portuguese(data.descriptionPt) ?? describe(data.descriptions, version?.group.identifier, generation) ?? tr("Sem descrição registrada.", "No description available.")}</p>
       <div className="move-popover-stats t-mono small">
         <span><small className="t-label t-muted">{tr("Poder", "Power")}</small>{data.power ?? "—"}</span>
         <span><small className="t-label t-muted">{tr("Precisão", "Accuracy")}</small>{data.accuracy ? `${data.accuracy}%` : "—"}</span>

@@ -9,7 +9,7 @@ import { NATURES, STATS } from "./montador";
 import { TypePills, typeNames } from "./pokedex";
 import { itemSprite, partyIcon } from "./sprites";
 import { tr } from "./i18n";
-import { CATEGORY_NAMES, describe, type Text } from "./texts";
+import { CATEGORY_NAMES, describe, portuguese, type Text } from "./texts";
 
 /* ---------- shapes ---------- */
 type Kind = { identifier: string };
@@ -175,7 +175,7 @@ function Moves({ game, group, generation, selected, onSelect }: Context) {
 }
 
 function MoveDetail({ identifier, group, generation, game }: { identifier: string; group?: string; generation: number; game: string }) {
-  const move = useResource<Move & { descriptions: Text[] }>(`/moves/${identifier}`);
+  const move = useResource<Move & { descriptions: Text[]; descriptionPt?: string | null }>(`/moves/${identifier}`);
   const category = useResource<Move[]>(`/moves?q=${identifier}&upTo=${generation}`);
   if (move.error) return <section className="card cp-detail"><p role="alert">{move.error}</p></section>;
   if (!move.data) return <section className="card cp-detail"><p role="status" className="t-muted">{tr("Carregando…", "Loading…")}</p></section>;
@@ -187,7 +187,7 @@ function MoveDetail({ identifier, group, generation, game }: { identifier: strin
     <div className="cp-badges"><TypePills types={[{ type: data.type }]} /><CategoryIcon category={kind} />
       {kind && <span className="t-muted small">{CATEGORY_NAMES[kind]}</span>}</div>
     {data.generationId > generation && <p className="cp-warning">{tr(`Este golpe não existe em Pokémon ${gameLabel(game)}.`, `This move does not exist in Pokémon ${gameLabel(game)}.`)}</p>}
-    <p className="cp-text">{describe(data.descriptions, group, generation) ?? tr("Sem descrição registrada.", "No description available.")}</p>
+    <p className="cp-text">{portuguese(data.descriptionPt) ?? describe(data.descriptions, group, generation) ?? tr("Sem descrição registrada.", "No description available.")}</p>
     <div className="mp-stats cp-stats">
       <span><small className="t-label t-muted">{tr("Poder", "Power")}</small><strong className="t-mono">{data.power ?? "—"}</strong></span>
       <span><small className="t-label t-muted">{tr("Precisão", "Accuracy")}</small><strong className="t-mono">{data.accuracy ? `${data.accuracy}%` : "—"}</strong></span>
@@ -296,7 +296,7 @@ function Abilities({ game, group, generation, selected, onSelect }: Context) {
 }
 
 function AbilityDetail({ identifier, game, group, generation }: { identifier: string; game: string; group?: string; generation: number }) {
-  const ability = useResource<Named & { descriptions: Text[]; pokemon: { isHidden: boolean; pokemon: Named & { species?: { generationId: number } } }[] }>(`/abilities/${identifier}`);
+  const ability = useResource<Named & { descriptions: Text[]; descriptionPt?: string | null; pokemon: { isHidden: boolean; pokemon: Named & { species?: { generationId: number } } }[] }>(`/abilities/${identifier}`);
   if (ability.error) return <section className="card cp-detail"><p role="alert">{ability.error}</p></section>;
   if (!ability.data) return <section className="card cp-detail"><p role="status" className="t-muted">{tr("Carregando…", "Loading…")}</p></section>;
   const data = ability.data;
@@ -304,7 +304,7 @@ function AbilityDetail({ identifier, game, group, generation }: { identifier: st
   return <section className="card cp-detail" aria-live="polite">
     <span className="t-label t-muted">{tr("Habilidade", "Ability")}</span>
     <h2 className="t-h2">{label(data.identifier)}</h2>
-    <p className="cp-text">{describe(data.descriptions, group, generation) ?? tr("Sem descrição registrada.", "No description available.")}</p>
+    <p className="cp-text">{portuguese(data.descriptionPt) ?? describe(data.descriptions, group, generation) ?? tr("Sem descrição registrada.", "No description available.")}</p>
     <h3 className="t-label t-muted">{tr(`Pokémon com esta habilidade (${owners.length})`, `Pokémon with this Ability (${owners.length})`)}</h3>
     <div className="cp-mons">
       {owners.map(({ pokemon, isHidden }) => <a key={pokemon.id} href={`/pokedex/${pokemon.identifier}?jogo=${game}`} className="cp-mon">

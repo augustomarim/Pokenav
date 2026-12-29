@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { mutation, useResource, type AuthRequest } from "./api";
 import { nameOf, type Version } from "./catalog";
 import { CategoryIcon, formDebut, pickText } from "./ficha";
+import { portuguese } from "./texts";
 import { gameLabel } from "./game-picker";
 import { formatLabel } from "./home";
 import { Icon } from "./icons";
@@ -527,7 +528,7 @@ function MemberEditor({ request, team, game, slot, member, keep, species: specie
   const abilities = (variety?.abilities ?? []).filter((entry) => generation >= 5 || !entry.isHidden);
   const ability = abilities.find((entry) => entry.ability.id === draft.abilityId)?.ability ?? (draft.abilityId ? member?.ability : null);
   const nature = natures.data?.find((entry) => entry.id === draft.natureId);
-  const abilityInfo = useResource<{ descriptions: Text[] }>(ability ? `/abilities/${ability.identifier}` : null);
+  const abilityInfo = useResource<{ descriptions: Text[]; descriptionPt?: string | null }>(ability ? `/abilities/${ability.identifier}` : null);
   const itemInfo = useResource<{ descriptions: Text[] }>(item ? `/items/${item.identifier}` : null);
   const genderRate = species.data?.genderRate ?? 4;
   const level = Math.min(100, Math.max(1, Number(draft.level) || 1));
@@ -608,7 +609,7 @@ function MemberEditor({ request, team, game, slot, member, keep, species: specie
           onClick={() => setPopup("item")}
           media={item ? <img className="pixel" src={itemSprite(item.identifier)} alt="" width="30" height="30" /> : <Glyph name="plus" />} />
         <ChoiceCard label={tr("Habilidade", "Ability")} value={ability ? nameOf(ability.identifier) : generation < 3 ? "—" : tr("Automática", "Automatic")} disabled={generation < 3}
-          text={generation < 3 ? tr("Habilidades chegam na geração 3.", "Abilities arrive in Generation 3.") : ability ? textOf(abilityInfo.data?.descriptions) ?? "…" : tr("O jogo escolhe uma das habilidades.", "The game picks one of the abilities.")}
+          text={generation < 3 ? tr("Habilidades chegam na geração 3.", "Abilities arrive in Generation 3.") : ability ? (portuguese(abilityInfo.data?.descriptionPt) ?? textOf(abilityInfo.data?.descriptions)) ?? "…" : tr("O jogo escolhe uma das habilidades.", "The game picks one of the abilities.")}
           onClick={() => setPopup("ability")} media={<Glyph name="book" />} />
         <ChoiceCard label={tr("Natureza", "Nature")} value={nature ? nameOf(nature.identifier) : generation < 3 ? "—" : tr("Automática", "Automatic")} disabled={generation < 3}
           text={generation < 3 ? tr("Naturezas chegam na geração 3.", "Natures arrive in Generation 3.") : nature ? natureText(nature.identifier) : tr("Sem efeito definido.", "No effect set.")}
@@ -699,8 +700,8 @@ function MemberEditor({ request, team, game, slot, member, keep, species: specie
 type Option = { id: number | null; name: string; text: string; image?: string; identifier?: string };
 
 function AbilityText({ identifier, fallback }: { identifier?: string; fallback: string }) {
-  const info = useResource<{ descriptions: Text[] }>(identifier ? `/abilities/${identifier}` : null);
-  const text = info.data?.descriptions.length ? pickText(info.data.descriptions)?.text.replace(/\s+/g, " ") : undefined;
+  const info = useResource<{ descriptions: Text[]; descriptionPt?: string | null }>(identifier ? `/abilities/${identifier}` : null);
+  const text = portuguese(info.data?.descriptionPt) ?? (info.data?.descriptions.length ? pickText(info.data.descriptions)?.text.replace(/\s+/g, " ") : undefined);
   return <small>{text ?? fallback}</small>;
 }
 

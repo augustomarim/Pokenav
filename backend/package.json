@@ -15,7 +15,8 @@
     "db:import-descriptions": "tsx scripts/import-descriptions.ts",
     "db:import-original-map": "tsx scripts/import-original-map.ts",
     "db:import-crystal-maps": "tsx scripts/import-crystal-maps.ts",
-    "db:import-emerald-map": "tsx scripts/import-emerald-map.ts"
+    "db:import-emerald-map": "tsx scripts/import-emerald-map.ts",
+    "db:import-pt-descriptions": "tsx scripts/import-pt-descriptions.ts"
   },
   "dependencies": {
     "@pkmn/dex": "^0.11.0",
