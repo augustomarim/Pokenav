@@ -8,10 +8,10 @@ import { Icon } from "./icons";
 import { NATURES, STATS } from "./montador";
 import { TypePills, typeNames } from "./pokedex";
 import { itemSprite, partyIcon } from "./sprites";
+import { CATEGORY_NAMES, describe, type Text } from "./texts";
 
 /* ---------- shapes ---------- */
 type Kind = { identifier: string };
-type Text = { language: string; text: string; versionGroup?: { identifier: string; generationId: number } };
 type Category = "Physical" | "Special" | "Status" | null;
 type Move = { id: number; identifier: string; generationId: number; power: number | null; accuracy: number | null; pp: number | null;
   priority: number; type: Kind; category: Category };
@@ -48,17 +48,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 const FLAVORS: Record<string, string> = { spicy: "Picante", dry: "Seco", sweet: "Doce", bitter: "Amargo", sour: "Azedo",
   cool: "Picante", beauty: "Seco", cute: "Doce", smart: "Amargo", tough: "Azedo" };
-const CATEGORY_NAMES = { Physical: "Físico", Special: "Especial", Status: "Status" };
 
-/** Description for the chosen game: same games first, then the latest older one, then anything. */
-function describe(list: Text[] | undefined, group?: string, generation = 9) {
-  if (!list?.length) return undefined;
-  const english = list.filter((entry) => entry.language === "en");
-  const pool = english.length ? english : list;
-  const pick = pool.find((entry) => entry.versionGroup?.identifier === group)
-    ?? [...pool].reverse().find((entry) => (entry.versionGroup?.generationId ?? 0) <= generation) ?? pool.at(-1);
-  return pick?.text.replace(/\s+/g, " ");
-}
 const label = (identifier: string) => nameOf(identifier);
 
 /** Pages of 50 from the API, accumulated; `more` loads the next page. */

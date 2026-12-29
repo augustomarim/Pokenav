@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type FocusEvent, type MouseEvent } from "react";
 import { useResource } from "./api";
 import { nameOf, type Species } from "./catalog";
 import { GameField, useGame } from "./game-context";
@@ -8,6 +8,7 @@ import { dexNumber, TypePills } from "./pokedex";
 import {
   contextSprite, cryUrl, gameSprite, hasPixelSprites, hasShinyPixel, homeRender, latestCryUrl, showdownAnimated, type SpriteStyle,
 } from "./sprites";
+import { CATEGORY_NAMES, describe, type Text } from "./texts";
 
 type Kind = { identifier: string };
 type Stage = { id: number; identifier: string; pokemon: { id: number; types: { type: Kind }[] }[]; evolutions?: Stage[] };
@@ -131,6 +132,49 @@ function Evolution({ chain, current, game, generation }: { chain: Stage; current
   </div>;
 }
 
+type FullMove = Move & { generationId: number; priority: number; descriptions: Text[] };
+
+/** Move name in the learnset: opens the move in the Compêndio; hovering (or focusing) shows a summary card. */
+function MoveLink({ identifier, game, category }: { identifier: string; game: string; category: Learn["category"] }) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function show(event: MouseEvent<HTMLAnchorElement> | FocusEvent<HTMLAnchorElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAnchor(rect), 200);
+  }
+  function hide() { clearTimeout(timer.current); setAnchor(null); }
+  return <>
+    <a className="move-link" href={`/compendio/golpes?sel=${identifier}&jogo=${game}`}
+      onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}><strong>{nameOf(identifier)}</strong></a>
+    {anchor && <MovePopover identifier={identifier} category={category} anchor={anchor} />}
+  </>;
+}
+
+function MovePopover({ identifier, category, anchor }: { identifier: string; category: Learn["category"]; anchor: DOMRect }) {
+  const { version, generation } = useGame();
+  const move = useResource<FullMove>(`/moves/${identifier}`);
+  // Fixed to the viewport so the scrolling table does not clip it; flips above the name near the bottom.
+  const below = anchor.bottom + 230 < innerHeight;
+  const style = { left: Math.max(8, Math.min(anchor.left, innerWidth - 328)), ...(below ? { top: anchor.bottom + 6 } : { bottom: innerHeight - anchor.top + 6 }) };
+  const data = move.data;
+  return <div className="card move-popover" role="tooltip" style={style}>
+    <strong className="t-h3">{nameOf(identifier)}</strong>
+    {!data ? <p className="t-muted small">{move.error ?? "Carregando…"}</p> : <>
+      <div className="cp-badges"><TypePills types={[{ type: data.type }]} /><CategoryIcon category={category} />
+        {category && <span className="t-muted small">{CATEGORY_NAMES[category]}</span>}</div>
+      <p className="small">{describe(data.descriptions, version?.group.identifier, generation) ?? "Sem descrição registrada."}</p>
+      <div className="move-popover-stats t-mono small">
+        <span><small className="t-label t-muted">Poder</small>{data.power ?? "—"}</span>
+        <span><small className="t-label t-muted">Precisão</small>{data.accuracy ? `${data.accuracy}%` : "—"}</span>
+        <span><small className="t-label t-muted">PP</small>{data.pp ?? "—"}</span>
+        <span><small className="t-label t-muted">Prioridade</small>{data.priority > 0 ? `+${data.priority}` : data.priority}</span>
+      </div>
+      <small className="t-muted">Clique para abrir no Compêndio</small>
+    </>}
+  </div>;
+}
+
 export function FichaPage({ identifier }: { identifier: string }) {
   const { game, setGame, games, generation } = useGame();
   const { data, error } = useResource<FullSpecies>(`/pokemon/${encodeURIComponent(identifier)}`);
@@ -239,7 +283,7 @@ export function FichaPage({ identifier }: { identifier: string }) {
               <thead><tr>{method === "level-up" && <th>Nível</th>}<th>Golpe</th><th>Tipo</th><th>Cat.</th><th>Poder</th><th>Precisão</th></tr></thead>
               <tbody>{moves.map((entry) => <tr key={entry.id}>
                 {method === "level-up" && <td className="t-mono">{entry.level || "—"}</td>}
-                <td><strong>{nameOf(entry.move.identifier)}</strong></td>
+                <td><MoveLink identifier={entry.move.identifier} game={game} category={entry.category} /></td>
                 <td><TypePills types={[{ type: entry.move.type }]} /></td>
                 <td><CategoryIcon category={entry.category} /></td>
                 <td className="t-mono">{entry.move.power ?? "—"}</td>

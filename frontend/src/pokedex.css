@@ -155,3 +155,12 @@
 .chip.type-chip.steel[aria-pressed="true"] { background: #8f9baa; color: #141c28; }
 .chip.type-chip.fairy[aria-pressed="true"] { background: #e58fc8; color: #141c28; }
 .dex-mode { flex-wrap: wrap; justify-self: start; }
+
+/* Learnset move names: link to the Compêndio with a hover card. */
+.move-link { color: inherit; text-decoration: none; }
+.move-link:hover strong, .move-link:focus-visible strong { color: var(--text-link); text-decoration: underline; }
+.move-popover { position: fixed; z-index: 50; width: 20rem; display: grid; gap: 0.5rem; padding: 0.9rem 1rem; pointer-events: none;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+.move-popover p { margin: 0; line-height: 1.45; }
+.move-popover-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; }
+.move-popover-stats span { display: grid; gap: 0.1rem; }
